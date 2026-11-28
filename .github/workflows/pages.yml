@@ -1,12 +1,16 @@
 # 静态站发布到 GitHub Pages。
 #
-# 数据在孤儿分支 data 的 digest/*.jsonl，由 Mac mini 上的 deploy/publish-digest.sh 每天推送。
+# 数据在孤儿分支 data 的 digest/*.jsonl，由 Mac mini 上的 deploy/publish-digest.sh 每小时推送。
 # data 分支不存在时回退到 seed/digest，保证首次部署也能构建。
+#
+# data 分支的 push 不会直接触发本文件（Actions 只读被推送分支里的 workflow），
+# 而是由 data 分支里的 trigger-pages.yml（源文件 deploy/data-branch-trigger.yml）
+# 通过 workflow_dispatch 调起。
 name: pages
 
 on:
   push:
-    branches: [main, data]
+    branches: [main]
   schedule:
     # 每天 UTC 16:00（北京时间 00:00）兜底重建一次，刷新汇率
     - cron: "0 16 * * *"
@@ -76,3 +80,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # 数据新鲜度：Mac mini 推送长期失败时网站会静默停在旧数据上。
+  # data 分支超过 48 小时没有新提交就让这个 job 失败，GitHub 会发邮件。
+  # 与 build/deploy 独立，失败不影响发布。
+  freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check data branch age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ts=$(gh api "repos/${{ github.repository }}/commits/data" --jq '.commit.committer.date' 2>/dev/null || true)
+          if [ -z "$ts" ]; then
+            echo "data branch missing, skip"
+            exit 0
+          fi
+          age=$(( $(date +%s) - $(date -d "$ts" +%s) ))
+          echo "last data commit: $ts ($((age / 3600))h ago)"
+          if [ "$age" -gt 172800 ]; then
+            echo "::error::data branch has not been updated for over 48h; check publish-digest on the Mac mini"
+            exit 1
+          fi

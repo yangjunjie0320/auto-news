@@ -5,7 +5,7 @@
 ```
 Mac mini（境内）
   com.auto-news.scraper   常驻：轮询 -> DeepSeek 分类+翻译 -> scraper/state/digest
-  com.auto-news.publish   每天 23:30：publish-digest.sh 把 digest 推到孤儿分支 data
+  com.auto-news.publish   每小时：publish-digest.sh 把 digest 推到孤儿分支 data（无变化不推）
 GitHub
   .github/workflows/pages.yml   push 到 main/data、每天定时兜底 -> build-data.py + next build -> Pages
 ```
@@ -24,17 +24,21 @@ mkdir -p state/digest logs && cp ../seed/digest/*.jsonl state/digest/   # 首次
 uv run python -u main.py --self-check
 uv run python -u main.py --probe yiche-u61014816    # 其余源同理，见下文
 
-# launchd：把模板里的 __REPO_DIR__ 换成仓库路径
+# launchd：替换模板里的占位符。GIT_SOCKS_PROXY 是备用 SOCKS5 的 host:port，没有就留空
+GIT_SOCKS_PROXY=""
 for f in ../deploy/launchd/*.plist; do
-  sed "s#__REPO_DIR__#$HOME/workspace/auto-news#g" "$f" > ~/Library/LaunchAgents/$(basename "$f")
+  sed -e "s#__REPO_DIR__#$HOME/workspace/auto-news#g" -e "s#__GIT_SOCKS_PROXY__#$GIT_SOCKS_PROXY#g" \
+    "$f" > ~/Library/LaunchAgents/$(basename "$f")
   launchctl load ~/Library/LaunchAgents/$(basename "$f")
 done
 
 sh ../deploy/publish-digest.sh   # 手动推一次，确认能推到 GitHub
 ```
 
-推送需要这台机器对仓库有写权限（建议只给本仓库的 deploy key）。境内到 github.com 偶尔会卡住，
-脚本每次推送限时 180 秒、重试 3 次，失败就等下一天，提交留在本地不会丢。
+推送需要这台机器对仓库有写权限（建议只给本仓库的 deploy key）。境内直连 GitHub SSH 时好时坏：
+脚本每次限时 180 秒，直连失败改走 `GIT_SOCKS_PROXY`（境外节点上只对内网开放的 SOCKS5，
+`host:port`，安装时填入，不入库），都失败就等下一小时，提交留在本地不会丢。
+data 分支超过 48 小时没更新，Actions 的 `freshness` job 会失败并发邮件。
 
 ### 日常
 
