@@ -19,7 +19,16 @@ function formatUsd(cny: number, cnyToUsd: number): string {
   const magnitude = Math.floor(Math.log10(Math.abs(usd)));
   const step = Math.pow(10, Math.max(0, magnitude - 2));
   const rounded = Math.round(usd / step) * step;
+  // 百万、十亿级按英文财经媒体写法缩写：$9.4 billion 而不是 $9,400,000,000
+  const abs = Math.abs(rounded);
+  if (abs >= 1e9) return `$${trimZeros(rounded / 1e9)} billion`;
+  if (abs >= 1e6) return `$${trimZeros(rounded / 1e6)} million`;
   return `$${rounded.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+}
+
+/** 3 位有效数字已在上面取整，这里只去掉多余的小数位：9.40 -> 9.4，12.0 -> 12 */
+function trimZeros(n: number): string {
+  return String(Number(n.toPrecision(3)));
 }
 
 export default function Money({ children }: { children: string }) {

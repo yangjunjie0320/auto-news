@@ -120,6 +120,47 @@ async def test_translate_article_degrades_on_misalignment(monkeypatch):
         assert await translate_article("标题", "- 一\n- 二", settings, client) == ("", "", "")
 
 
+async def test_translate_retries_once_on_misalignment(monkeypatch):
+    """条数对不上是偶发的，重试一次成功就用重试的结果。"""
+    calls = []
+
+    async def fake_chat_json(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            return {"title": "T", "points": ["only one"]}
+        return {"title": "T2", "figure": "", "points": ["a.", "b."]}
+
+    monkeypatch.setattr("src.translate.chat_json", fake_chat_json)
+    settings = Settings(translate_enabled=True, deepseek_api_key="k")
+    async with httpx.AsyncClient() as client:
+        title_en, summary_en, _ = await translate_article("标题", "- 一\n- 二", settings, client)
+    assert len(calls) == 2
+    assert title_en == "T2"
+    assert summary_en == "- a.\n- b."
+
+
+async def test_translate_gives_up_after_retry(monkeypatch):
+    calls = []
+
+    async def fake_chat_json(*args, **kwargs):
+        calls.append(1)
+        return {"title": "T", "points": ["only one"]}
+
+    monkeypatch.setattr("src.translate.chat_json", fake_chat_json)
+    settings = Settings(translate_enabled=True, deepseek_api_key="k")
+    async with httpx.AsyncClient() as client:
+        assert await translate_article("标题", "- 一\n- 二", settings, client) == ("", "", "")
+    assert len(calls) == 2
+
+
+def test_prompt_keeps_wan_rules():
+    """「万」字消歧规则同时活在三处，prompt 里的关键写法不能在改 prompt 时丢掉。"""
+    from src.translate import TRANSLATE_SYSTEM_PROMPT
+
+    for must in ("¥380,000", "12,000 units", "绝对不能带 ¥", "禁止写成 380,000 yuan"):
+        assert must in TRANSLATE_SYSTEM_PROMPT
+
+
 def test_figure_without_digit_is_dropped():
     """不含数字的「关键数字」是模型在凑，丢掉好过在卡片上显示一句废话。"""
     _title, figure, _points = parse_translation(
