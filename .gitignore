@@ -24,3 +24,6 @@ deploy/config.yaml
 
 # publish-digest.sh 检出的 data 分支工作树
 .data-worktree/
+
+# Python 缓存
+__pycache__/

@@ -19,6 +19,13 @@ from src.health import HealthStore
 from src.models import Source
 from src.monitor import Monitor
 from src.pipeline import ArticlePipeline
+from src.report.runner import (
+    DryRunPublisher,
+    FeishuPublisher,
+    ReportScheduler,
+    ReportState,
+    run_report,
+)
 from src.sources import build_fetchers
 from src.state import StateStore
 
@@ -43,9 +50,7 @@ async def _run(settings: Settings, *, once: bool, dry_run: bool) -> None:
 
     async with httpx.AsyncClient() as http_client:
         archive = None if dry_run else DigestStore(settings.digest_dir)
-        state = StateStore(
-            settings.state_file, settings.seen_mids_per_account, read_only=dry_run
-        )
+        state = StateStore(settings.state_file, settings.seen_mids_per_account, read_only=dry_run)
         health = HealthStore(settings.health_file, read_only=dry_run)
         pipeline = ArticlePipeline(settings, http_client, archive=archive, dry_run=dry_run)
         monitor = Monitor(settings, fetchers, state, pipeline, health, http_client)
@@ -62,8 +67,44 @@ async def _run(settings: Settings, *, once: bool, dry_run: bool) -> None:
             monitor.finish_once(summary)
             return
 
-        # 只有轮询这一个常驻任务，不再需要多任务监管
-        await monitor.run_forever()
+        if not settings.report_enabled or dry_run:
+            await monitor.run_forever()
+            return
+
+        # 轮询 + 日报两个常驻任务：任何一个意外退出就整个进程退出，交给 launchd 重启，
+        # 不让日报悄悄停掉而抓取还在跑（或反过来）
+        scheduler = ReportScheduler(settings, http_client, FeishuPublisher(settings))
+        tasks = [
+            asyncio.create_task(monitor.run_forever(), name="monitor"),
+            asyncio.create_task(scheduler.run_forever(), name="report"),
+        ]
+        try:
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                exc = task.exception()
+                if exc is not None:
+                    raise RuntimeError(f"task {task.get_name()} died: {exc}") from exc
+                raise RuntimeError(f"task {task.get_name()} exited unexpectedly")
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _report_once(settings: Settings, day_text: str, *, dry_run: bool) -> int:
+    """手动出一期日报（默认今天）。已发过的日期会跳过；--dry-run 只打印不发送。"""
+    logger = logging.getLogger(__name__)
+    try:
+        day = dt.date.fromisoformat(day_text) if day_text else dt.datetime.now(CST).date()
+    except ValueError:
+        logger.error("invalid report date (want YYYY-MM-DD): %s", day_text)
+        return 1
+    publisher = DryRunPublisher() if dry_run else FeishuPublisher(settings)
+    state = ReportState(settings.report_state_file, read_only=dry_run)
+    async with httpx.AsyncClient() as http_client:
+        report = await run_report(day, settings, http_client, publisher, state)
+    print(f"report done: day={day} items={report.count} dry_run={dry_run}")
+    return 0
 
 
 def _self_check(settings: Settings, config_path: str | Path | None = None) -> None:
@@ -140,6 +181,13 @@ def main() -> None:
         metavar="KEY",
         help="fetch one configured source without sending or writing state",
     )
+    parser.add_argument(
+        "--report",
+        nargs="?",
+        const="",
+        metavar="DATE",
+        help="build and send the Feishu daily report (default: today, or YYYY-MM-DD)",
+    )
     args = parser.parse_args()
 
     config_path = args.config or ("config.yaml" if Path("config.yaml").exists() else None)
@@ -157,6 +205,9 @@ def main() -> None:
 
     if args.probe is not None:
         sys.exit(asyncio.run(_probe(settings, args.probe or None)))
+
+    if args.report is not None:
+        sys.exit(asyncio.run(_report_once(settings, args.report, dry_run=args.dry_run)))
 
     try:
         asyncio.run(_run(settings, once=args.once, dry_run=args.dry_run))

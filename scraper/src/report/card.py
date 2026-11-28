@@ -1,0 +1,51 @@
+"""群里的日报卡片：一张卡，列今日看点，附中英两篇文档链接。
+
+卡片 schema 2.0，与旧仓库 auto-news-monitor 的日报卡片同一种写法。
+"""
+
+from __future__ import annotations
+
+from .build import Report
+
+_MAX_HIGHLIGHTS = 5
+
+
+def _header(report: Report) -> dict:
+    title = f"{report.day.month}月{report.day.day}日 汽车资讯日报 | China Auto Daily"
+    return {"title": {"tag": "plain_text", "content": title}, "template": "carmine"}
+
+
+def build_report_card(report: Report, zh_url: str, en_url: str) -> dict:
+    elements: list[dict] = []
+    if report.highlights_zh:
+        lines = "\n".join(
+            f"{i}. {text}" for i, text in enumerate(report.highlights_zh[:_MAX_HIGHLIGHTS], 1)
+        )
+        elements.append({"tag": "markdown", "content": f"**今日看点**\n{lines}"})
+
+    links = []
+    if zh_url:
+        links.append(f"[中文版日报]({zh_url})")
+    if en_url:
+        links.append(f"[English edition]({en_url})")
+    if links:
+        elements.append({"tag": "markdown", "content": " · ".join(links)})
+
+    english = len(report.english_items)
+    stats = f"共 {report.count} 条，{english} 条有英文版"
+    elements.append({"tag": "markdown", "content": f"<font color='grey'>{stats}</font>"})
+    return {"schema": "2.0", "header": _header(report), "body": {"elements": elements}}
+
+
+def build_quiet_card(report: Report) -> dict:
+    """当天没有任何新闻时也出一期：告诉读者系统在跑，只是今天安静。"""
+    return {
+        "schema": "2.0",
+        "header": _header(report),
+        "body": {
+            "elements": [
+                {"tag": "markdown", "content": "今日安静，没有收录到新的行业资讯。"},
+                {"tag": "markdown", "content": "<font color='grey'>No stories today.</font>"},
+            ]
+        },
+    }

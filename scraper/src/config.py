@@ -76,6 +76,21 @@ class Settings(BaseSettings):
     weibo_delay_min_seconds: float = Field(default=3.0, ge=0)
     weibo_delay_max_seconds: float = Field(default=6.0, ge=0)
 
+    # 飞书日报：每天定点从当天 digest 生成中、英两篇飞书文档，并往群里发一张卡片。
+    # 只有日报这一条飞书链路；实时卡片推送、转发、多维表格不在本仓库。
+    report_enabled: bool = False
+    feishu_app_id: str = ""
+    feishu_app_secret: str = ""
+    report_chat_id: str = ""
+    report_send_time: str = Field(default="22:00", pattern=r"^\d{1,2}:\d{2}$")
+    report_state_file: str = "state/report.json"
+    report_doc_folder_token: str = ""  # 空 = 应用自己的云空间根目录
+    report_doc_domain: str = "https://feishu.cn"
+    # 文档末尾的英文站链接；空则不放
+    report_site_url: str = ""
+    report_intro_max_tokens: int = Field(default=3000, gt=0)
+    report_llm_timeout: float = Field(default=60.0, gt=0)
+
     log_level: str = "INFO"
     log_dir: str = "logs"
     console_log: bool = True
