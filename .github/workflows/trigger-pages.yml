@@ -1,0 +1,21 @@
+# 放在孤儿分支 data 里的触发器，由 deploy/publish-digest.sh 每次写入。
+#
+# Actions 只读取被推送分支里的 workflow 文件，data 分支推送本身不会跑 main 上的 pages.yml。
+# 这里收到 push 就 dispatch 一次 main 的 pages.yml；workflow_dispatch 是 GITHUB_TOKEN
+# 唯一允许触发新 run 的事件之一。
+name: trigger-pages
+
+on:
+  push:
+    branches: [data]
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
