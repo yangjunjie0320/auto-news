@@ -192,6 +192,15 @@ CJK_RE = re.compile(r"[一-鿿]")
 # translations.en.json 根本不经过 scraper，这里才是人工与机翻两路唯一的汇合点。
 _UNIT_WORDS = r"(?:units?|vehicles?|cars?|deliveries|orders?|sales)"
 MONEY_UNIT_RE = re.compile(rf"¥([\d,]+(?:\.\d+)?)(\s*{_UNIT_WORDS}\b)", re.IGNORECASE)
+# 「¥102,800-128,800」：区间第二个数字没带 ¥，Money.tsx 只换算第一个，页面出现
+# 「$14,400-128,800」这种半美元半人民币。补上 ¥ 后两个数都会换算。
+# 补完再跑 MONEY_UNIT_RE，所以「¥1,000-2,000 units」这种数量区间仍会被剥掉 ¥。
+MONEY_RANGE_RE = re.compile(r"(¥[\d,]+(?:\.\d+)?\s*(?:-|–|—|to)\s*)(?=\d)")
+# 数量区间「¥1,000-¥2,000 units」：两端的 ¥ 都要去掉
+MONEY_UNIT_RANGE_RE = re.compile(
+    rf"¥([\d,]+(?:\.\d+)?\s*(?:-|–|—|to)\s*)¥([\d,]+(?:\.\d+)?\s*{_UNIT_WORDS}\b)",
+    re.IGNORECASE,
+)
 
 
 def split_points(summary: str) -> list[str]:
@@ -204,10 +213,12 @@ def split_points(summary: str) -> list[str]:
 
 
 def fix_money_units(text: str) -> str:
-    """把「¥12,000 units」修成「12,000 units」。数量单位词前的 ¥ 一定是错的。"""
-    fixed = MONEY_UNIT_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}", text)
+    """补齐区间的第二个 ¥（¥1-2 → ¥1-¥2），再把「¥12,000 units」修成「12,000 units」。"""
+    ranged = MONEY_RANGE_RE.sub(lambda m: f"{m.group(1)}¥", text)
+    ranged = MONEY_UNIT_RANGE_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}", ranged)
+    fixed = MONEY_UNIT_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}", ranged)
     if fixed != text:
-        logger.warning("数量误带货币符号，已修正：%s", text[:80])
+        logger.warning("金额写法已修正：%s", text[:80])
     return fixed
 
 

@@ -31,6 +31,13 @@ def test_summary_from_points_drops_blanks():
         # 真正的金额不能被动
         ("priced at ¥380,000", "priced at ¥380,000"),
         ("from ¥89,800 for the base trim", "from ¥89,800 for the base trim"),
+        # 价格区间：第二个数补 ¥，否则前端只换算第一个
+        ("¥102,800-128,800", "¥102,800-¥128,800"),
+        ("from ¥24,700 to 31,900", "from ¥24,700 to ¥31,900"),
+        ("¥102,800–¥128,800", "¥102,800–¥128,800"),
+        # 数量区间：两端的 ¥ 都去掉
+        ("¥1,000-2,000 units", "1,000-2,000 units"),
+        ("¥1,000-¥2,000 vehicles", "1,000-2,000 vehicles"),
     ],
 )
 def test_fix_money_units(raw, want):

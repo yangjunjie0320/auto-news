@@ -34,6 +34,13 @@ _CJK_RE = re.compile(r"[一-鿿]")
 # 页面上出现无意义的「$1,780 units」，且没有任何报错，所以这里确定性地修回来。
 _UNIT_WORDS = r"(?:units?|vehicles?|cars?|deliveries|orders?|sales)"
 _MONEY_UNIT_RE = re.compile(rf"¥([\d,]+(?:\.\d+)?)(\s*{_UNIT_WORDS}\b)", re.IGNORECASE)
+# 「¥102,800-128,800」区间第二个数没带 ¥，前端只换算第一个，见 fix_money_units。
+_MONEY_RANGE_RE = re.compile(r"(¥[\d,]+(?:\.\d+)?\s*(?:-|–|—|to)\s*)(?=\d)")
+# 数量区间「¥1,000-¥2,000 units」：两端的 ¥ 都要去掉
+_MONEY_UNIT_RANGE_RE = re.compile(
+    rf"¥([\d,]+(?:\.\d+)?\s*(?:-|–|—|to)\s*)¥([\d,]+(?:\.\d+)?\s*{_UNIT_WORDS}\b)",
+    re.IGNORECASE,
+)
 
 # 品牌官方英文名对照。这张表存在的唯一理由是 2026-08-07 的「享界被译成 AITO」事故，
 # 而且会随新品牌上市不断增长——所以只能有一份，两个翻译 prompt 都从这里插入。
@@ -108,6 +115,7 @@ TRANSLATE_SYSTEM_PROMPT = f"""你是英文汽车行业媒体（Reuters 汽车组
 - 金额：写成半角 ¥ 加千分位数字，不带任何单位词。
   「38万元」→ ¥380,000    「8.98万元起」→ from ¥89,800
   「45亿元」→ ¥4,500,000,000
+  区间两端都要带 ¥：「10.28-12.88万元」→ ¥102,800-¥128,800
   禁止写成 380,000 yuan、RMB 380,000、CNY 380,000、380,000 RMB、38万。
 - 数量：写成千分位数字加英文单位词，**绝对不能带 ¥**。
   「月销1.2万台」→ 12,000 units    「累计交付89453辆」→ 89,453 units
@@ -149,9 +157,12 @@ def fix_money_units(text: str) -> str:
     def _strip(match: re.Match[str]) -> str:
         return f"{match.group(1)}{match.group(2)}"
 
-    fixed = _MONEY_UNIT_RE.sub(_strip, text)
+    # 先补区间第二个 ¥，再剥数量前的 ¥：「¥1,000-2,000 units」两步后变回纯数量
+    ranged = _MONEY_RANGE_RE.sub(lambda m: f"{m.group(1)}¥", text)
+    ranged = _MONEY_UNIT_RANGE_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}", ranged)
+    fixed = _MONEY_UNIT_RE.sub(_strip, ranged)
     if fixed != text:
-        logger.warning("stripped bogus currency mark from a quantity: %s", text[:80])
+        logger.warning("normalized currency marks: %s", text[:80])
     return fixed
 
 
