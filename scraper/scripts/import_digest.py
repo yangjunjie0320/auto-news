@@ -25,10 +25,10 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src import log  # noqa: E402
-from src.archive import DigestRecord, DigestStore  # noqa: E402
-from src.config import Settings  # noqa: E402
-from src.translate import translate_article  # noqa: E402
+from src import log
+from src.archive import DigestRecord, DigestStore
+from src.config import Settings
+from src.translate import translate_article
 
 logger = logging.getLogger("import_digest")
 
