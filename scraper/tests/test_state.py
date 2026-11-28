@@ -1,3 +1,4 @@
+import datetime as dt
 import stat
 
 import pytest
@@ -65,3 +66,34 @@ def test_state_file_is_private(tmp_path):
     store.mark_seen("1", ["a"])
     store.save()
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+# last_poll 曾经引用不存在的 self._data，test_monitor 用假 StateStore 没覆盖到，
+# 上线第一轮遇到配了 interval 的微博源就整轮崩溃。这里直接测真实实现。
+def test_last_poll_missing_account_is_none(tmp_path):
+    store = StateStore(tmp_path / "seen.json")
+    assert store.last_poll("nope") is None
+
+
+def test_last_poll_roundtrip_aware(tmp_path):
+    path = tmp_path / "seen.json"
+    store = StateStore(path)
+    store.mark_seen("weibo-pool", [], last_poll="2026-11-28T15:35:20+00:00")
+    store.save()
+    got = StateStore(path).last_poll("weibo-pool")
+    assert got == dt.datetime(2026, 11, 28, 15, 35, 20, tzinfo=dt.UTC)
+
+
+def test_last_poll_naive_is_treated_as_utc(tmp_path):
+    store = StateStore(tmp_path / "seen.json")
+    store.mark_seen("1", [], last_poll="2026-07-02T00:00:00")
+    got = store.last_poll("1")
+    assert got is not None and got.tzinfo is not None
+    # 能和 aware 的当前时间相减，不抛 TypeError
+    assert (dt.datetime.now(dt.UTC) - got).total_seconds() > 0
+
+
+def test_last_poll_garbage_is_none(tmp_path):
+    store = StateStore(tmp_path / "seen.json")
+    store.mark_seen("1", [], last_poll="not-a-time")
+    assert store.last_poll("1") is None

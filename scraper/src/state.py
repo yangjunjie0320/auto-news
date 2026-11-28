@@ -41,13 +41,18 @@ class StateStore:
 
     def last_poll(self, uid: str) -> dt.datetime | None:
         """上次成功抓取的时间。用于按源判断是否到点（微博每天一次，新闻站每小时）。"""
-        raw = self._data.get("accounts", {}).get(uid, {}).get("last_poll", "")
-        if not raw:
+        entry = self._accounts.get(uid)
+        raw = entry.get("last_poll", "") if isinstance(entry, dict) else ""
+        if not raw or not isinstance(raw, str):
             return None
         try:
-            return dt.datetime.fromisoformat(raw)
+            parsed = dt.datetime.fromisoformat(raw)
         except ValueError:
             return None
+        # 旧数据可能是不带时区的时间串；调用方拿它和 UTC aware 时间相减，统一按 UTC 处理
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.UTC)
+        return parsed
 
     def mark_seen(self, uid: str, mids: list[str], *, last_poll: str = "") -> None:
         entry = self._accounts.setdefault(uid, {"mids": []})
