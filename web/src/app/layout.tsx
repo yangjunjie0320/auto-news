@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import CurrencyProvider from "@/components/CurrencyProvider";
 import Sidebar from "@/components/Sidebar";
 import { withBase } from "@/lib/basePath";
@@ -13,18 +13,49 @@ import "./globals.css";
  * 2. Sans 的字形在小字号下区分度高（1/l/I、0/O），数据密集的界面里这很关键
  * 3. 同家族有 Plex Sans SC，中文品牌名漏出来时不会跳字体
  *
- * next/font 会自托管字体文件，静态导出后不依赖任何外部 CDN。
+ * 字体随构建产物自托管，静态导出后不依赖任何外部 CDN。
  */
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// 字体文件来自 @fontsource（版本锁在 package-lock），构建时不再访问 Google Fonts：
+// next/font/google 曾在 CI 里因 Google 返回异常内容而让整次构建失败。
+// next/font 只接受字面量参数，路径不能用变量拼接。
+const plexSans = localFont({
+  src: [
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2",
+      weight: "400",
+    },
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2",
+      weight: "500",
+    },
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2",
+      weight: "600",
+    },
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2",
+      weight: "700",
+    },
+  ],
   variable: "--font-plex-sans",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const plexMono = localFont({
+  src: [
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+      weight: "400",
+    },
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2",
+      weight: "500",
+    },
+    {
+      path: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2",
+      weight: "600",
+    },
+  ],
   variable: "--font-plex-mono",
   display: "swap",
 });
