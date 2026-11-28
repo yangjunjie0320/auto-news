@@ -88,7 +88,9 @@ class Settings(BaseSettings):
     report_doc_domain: str = "https://feishu.cn"
     # 文档末尾的英文站链接；空则不放
     report_site_url: str = ""
-    report_intro_max_tokens: int = Field(default=3000, gt=0)
+    # 含模型的内部推理：推理与正文共享 max_tokens，3000 实测会被推理吃光（finish_reason=length）。
+    # 只是上限，按实际生成计费
+    report_intro_max_tokens: int = Field(default=8000, gt=0)
     report_llm_timeout: float = Field(default=60.0, gt=0)
 
     log_level: str = "INFO"

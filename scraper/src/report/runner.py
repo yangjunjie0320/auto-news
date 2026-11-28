@@ -195,7 +195,11 @@ async def run_report(
         entry["card_sent"] = True
         state.save()
         logger.info(
-            "report sent: day=%s items=%d english=%d", day, report.count, len(report.english_items)
+            "report card delivered via %s: day=%s items=%d english=%d",
+            type(publisher).__name__,
+            day,
+            report.count,
+            len(report.english_items),
         )
     else:
         logger.error("report card send failed: day=%s, will retry on next run", day)
