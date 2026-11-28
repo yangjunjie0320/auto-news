@@ -1,6 +1,53 @@
 # 部署
 
-境外 Linux 服务器 + Docker Compose。三个常驻服务加一个跑完即退的种子注入。
+## 当前方案：Mac mini 抓取 + GitHub Pages 发布
+
+```
+Mac mini（境内）
+  com.auto-news.scraper   常驻：轮询 -> DeepSeek 分类+翻译 -> scraper/state/digest
+  com.auto-news.publish   每天 23:30：publish-digest.sh 把 digest 推到孤儿分支 data
+GitHub
+  .github/workflows/pages.yml   push 到 main/data、每天定时兜底 -> build-data.py + next build -> Pages
+```
+
+境内机器抓易车/汽车之家/微博没有境外 IP 的限流问题，所以下文的「硬门槛」在这个方案下自动满足。
+同一台机器上的旧仓库 `auto-news-monitor` 继续负责飞书推送和日报，**不要停它**，两套互不读写。
+
+### 安装（在 Mac mini 上）
+
+```
+git clone git@github.com:yangjunjie0320/auto-news.git ~/workspace/auto-news
+cd ~/workspace/auto-news/scraper
+uv sync
+cp config.example.yaml config.yaml && chmod 600 config.yaml   # 填 deepseek_api_key
+mkdir -p state/digest logs && cp ../seed/digest/*.jsonl state/digest/   # 首次注入种子
+uv run python -u main.py --self-check
+uv run python -u main.py --probe yiche-u61014816    # 其余源同理，见下文
+
+# launchd：把模板里的 __REPO_DIR__ 换成仓库路径
+for f in ../deploy/launchd/*.plist; do
+  sed "s#__REPO_DIR__#$HOME/workspace/auto-news#g" "$f" > ~/Library/LaunchAgents/$(basename "$f")
+  launchctl load ~/Library/LaunchAgents/$(basename "$f")
+done
+
+sh ../deploy/publish-digest.sh   # 手动推一次，确认能推到 GitHub
+```
+
+推送需要这台机器对仓库有写权限（建议只给本仓库的 deploy key）。境内到 github.com 偶尔会卡住，
+脚本每次推送限时 180 秒、重试 3 次，失败就等下一天，提交留在本地不会丢。
+
+### 日常
+
+```
+tail -f ~/workspace/auto-news/scraper/logs/*.log      # 抓取日志
+tail -f ~/workspace/auto-news/scraper/logs/publish.log
+launchctl kickstart -k gui/$(id -u)/com.auto-news.publish   # 立刻推一次
+gh run list --workflow pages                             # 看 Pages 构建
+```
+
+## 备用方案：境外 Linux 服务器 + Docker Compose
+
+三个常驻服务加一个跑完即退的种子注入。
 
 ```
 seed     一次性：把 seed/digest 的历史数据注入 state 卷（幂等，已有数据就跳过）

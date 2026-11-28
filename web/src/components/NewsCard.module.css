@@ -1,6 +1,6 @@
 .card {
   min-width: 0;
-  padding: 13px 16px 14px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
@@ -34,46 +34,44 @@
 .meta {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 4px var(--space-3);
+  margin-top: var(--space-3);
   font-size: var(--text-size-xs);
   color: var(--text-2);
 }
 
-.time {
+.time,
+.source {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.source {
   color: var(--text-2);
 }
 
+/* 分类用色点 + 文字，不用胶囊底色：一屏十几张卡片时色块会连成一片 */
 .label {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--card-accent-fg);
+  font-weight: 500;
   white-space: nowrap;
 }
 
-.featured {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-amber) 16%, transparent);
-  color: var(--accent-amber-fg);
-  white-space: nowrap;
+.label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--card-accent);
 }
 
 .title {
-  margin-bottom: 9px;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-size-md);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
   color: var(--text-0);
 }
 
@@ -88,22 +86,22 @@
 .points {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .point {
   position: relative;
-  padding-left: 13px;
-  color: var(--text-1);
-  font-size: var(--text-size-sm);
-  line-height: 1.55;
+  padding-left: 14px;
+  color: var(--text-soft-strong);
+  font-size: var(--text-size-base);
+  line-height: 1.6;
 }
 
 .point::before {
   content: "";
   position: absolute;
   left: 2px;
-  top: 0.62em;
+  top: 0.68em;
   width: 4px;
   height: 4px;
   border-radius: 50%;
@@ -112,7 +110,10 @@
 }
 
 @media (max-width: 640px) {
+  .card {
+    padding: 14px 16px;
+  }
   .title {
-    font-size: var(--text-size-md);
+    font-size: 0.9375rem;
   }
 }

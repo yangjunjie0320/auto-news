@@ -17,9 +17,9 @@ export default function AboutPage() {
 
       <p className={styles.lead}>
         AUTOHOT aggregates auto industry news from Yiche, Sina Auto and
-        Autohome, organized into a daily featured stream, a digest and a
-        trending board. This is a front-end prototype; the data is a build-time
-        snapshot.
+        Autohome, translated into English and organized into a daily stream, a
+        digest and a trending list. The site is rebuilt from a fresh snapshot
+        every day.
       </p>
 
       <dl className={styles.facts}>
@@ -69,14 +69,13 @@ export default function AboutPage() {
         prices are shown.
       </p>
 
-      <h2 className={styles.h2}>Heat score</h2>
+      <h2 className={styles.h2}>Story ranking</h2>
       <p className={styles.note}>
-        The heat score on each item is a <strong>placeholder</strong>, derived
-        from category weight, source weight and title keywords. It is not real
-        readership or share data, and will be replaced wholesale once real
-        engagement metrics are available. The daily <strong>Featured</strong>{" "}
-        badge marks the highest-scoring item of each day, so it inherits the
-        same caveat.
+        Top stories and the trending list are ordered by a{" "}
+        <strong>placeholder</strong> score derived from category, source and
+        title keywords. It is not real readership or share data, which is why
+        the score itself is not shown. It will be replaced wholesale once real
+        engagement metrics are available.
       </p>
 
       <h2 className={styles.h2}>Translation</h2>

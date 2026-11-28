@@ -18,12 +18,14 @@ export default function HomePage() {
 
   return (
     <div className={`container ${styles.page}`}>
-      <div className={styles.hero}>
-        <h1 className={styles.h1}>Featured</h1>
+      <header className={styles.hero}>
+        <p className={styles.kicker}>{formatDateLabel(latestDate)}</p>
+        <h1 className={styles.h1}>Today in China auto</h1>
         <p className={styles.sub}>
-          {formatDateLabel(latestDate)}
+          {today.length === 1 ? "1 story" : `${today.length} stories`} today ·{" "}
+          {allItems.length} in the archive
         </p>
-      </div>
+      </header>
 
       <Feed items={allItems} labels={labels} brands={brands}>
         <div className={styles.board}>

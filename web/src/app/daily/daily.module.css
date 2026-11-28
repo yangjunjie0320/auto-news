@@ -1,5 +1,5 @@
 .page {
-  padding-top: var(--space-5);
+  padding-top: var(--space-6);
   padding-bottom: var(--space-6);
 }
 
@@ -8,8 +8,8 @@
 }
 
 .h1 {
-  font-size: var(--text-size-2xl);
-  font-weight: 800;
+  font-size: 1.75rem;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -34,7 +34,7 @@
 
 .dayTitle {
   font-size: var(--text-size-lg);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -46,26 +46,44 @@
 .lead {
   display: flex;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0 0 var(--space-4);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--accent-rose);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--surface-1);
-  color: var(--text-soft-strong);
-  font-size: var(--text-size-base);
+  color: var(--text-0);
+  font-size: var(--text-size-md);
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .leadTag {
   flex-shrink: 0;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-rose) 15%, transparent);
   color: var(--accent-rose-fg);
+  font-family: var(--font-mono);
   font-size: var(--text-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .cards {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding-top: var(--space-5);
+  }
+  .h1 {
+    font-size: var(--text-size-2xl);
+  }
+  .lead {
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--text-size-base);
+  }
 }

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import HeatBadge from "@/components/HeatBadge";
 import Money from "@/components/Money";
 import { allItems, formatDateLabel, topByHeat } from "@/lib/news";
 import styles from "./ranking.module.css";
 
 export const metadata: Metadata = {
   title: "Trending — AUTOHOT",
-  description: "China auto industry stories ranked by heat score.",
+  description: "The most notable China auto industry stories in the archive.",
 };
 
 export default function RankingPage() {
@@ -16,7 +15,9 @@ export default function RankingPage() {
     <div className={`container ${styles.page}`}>
       <div className={styles.hero}>
         <h1 className={styles.h1}>Trending</h1>
-        <p className={styles.sub}>Top {ranked.length} by heat score</p>
+        <p className={styles.sub}>
+          The {ranked.length} most notable stories in the archive
+        </p>
       </div>
 
       <ol className={styles.list}>
@@ -36,9 +37,10 @@ export default function RankingPage() {
               </a>
               <div className={styles.meta}>
                 <span className={styles.label}>{item.label}</span>
-                <span>{item.sourceSite}</span>
-                <span>{formatDateLabel(item.date)}</span>
-                <HeatBadge value={item.heat} />
+                <span className={styles.source}>{item.sourceSite}</span>
+                <span className={styles.date}>
+                  {formatDateLabel(item.date)}
+                </span>
               </div>
             </div>
           </li>

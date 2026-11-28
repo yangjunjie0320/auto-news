@@ -1,0 +1,78 @@
+# 静态站发布到 GitHub Pages。
+#
+# 数据在孤儿分支 data 的 digest/*.jsonl，由 Mac mini 上的 deploy/publish-digest.sh 每天推送。
+# data 分支不存在时回退到 seed/digest，保证首次部署也能构建。
+name: pages
+
+on:
+  push:
+    branches: [main, data]
+  schedule:
+    # 每天 UTC 16:00（北京时间 00:00）兜底重建一次，刷新汇率
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_BASE_PATH: /auto-news
+      SITE_BASE_URL: https://yangjunjie0320.github.io/auto-news
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fetch digest from data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth=1 origin data
+            git worktree add _data FETCH_HEAD
+            echo "DIGEST_DIR=$PWD/_data/digest" >> "$GITHUB_ENV"
+          else
+            echo "data branch missing, using seed"
+            echo "DIGEST_DIR=$PWD/seed/digest" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build data snapshot and RSS
+        working-directory: web
+        run: python3 -u scripts/build-data.py --source "$DIGEST_DIR"
+
+      - name: Build site
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

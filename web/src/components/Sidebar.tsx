@@ -2,30 +2,37 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { withBase } from "@/lib/basePath";
 import CurrencySwitch from "./CurrencySwitch";
 import ThemeSwitch from "./ThemeSwitch";
 import styles from "./Sidebar.module.css";
 
-type IconKind = "star" | "daily" | "rank" | "about";
+type IconKind = "star" | "daily" | "rank" | "about" | "rss";
 
 interface NavItem {
   href: string;
   label: string;
   icon: IconKind;
+  /** public/ 下的静态文件（RSS），不走 next/link 路由，href 需自行加 basePath */
+  file?: boolean;
 }
 
 const GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Content",
     items: [
-      { href: "/", label: "Featured", icon: "star" },
+      { href: "/", label: "Today", icon: "star" },
       { href: "/daily", label: "Daily Digest", icon: "daily" },
       { href: "/ranking", label: "Trending", icon: "rank" },
     ],
   },
   {
     title: "More",
-    items: [{ href: "/about", label: "About", icon: "about" }],
+    items: [
+      { href: "/about", label: "About", icon: "about" },
+      { href: "/rss.xml", label: "RSS", icon: "rss", file: true },
+      { href: "/rss.zh.xml", label: "RSS 中文", icon: "rss", file: true },
+    ],
   },
 ];
 
@@ -65,17 +72,28 @@ export default function Sidebar() {
         {GROUPS.map((group) => (
           <div key={group.title} className={styles.group}>
             <p className={styles.groupTitle}>{group.title}</p>
-            {group.items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={styles.link}
-                data-active={pathname === item.href}
-              >
-                <NavIcon kind={item.icon} />
-                {item.label}
-              </Link>
-            ))}
+            {group.items.map((item) =>
+              item.file ? (
+                <a
+                  key={item.href}
+                  href={withBase(item.href)}
+                  className={styles.link}
+                >
+                  <NavIcon kind={item.icon} />
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={styles.link}
+                  data-active={pathname === item.href}
+                >
+                  <NavIcon kind={item.icon} />
+                  {item.label}
+                </Link>
+              ),
+            )}
           </div>
         ))}
       </nav>
@@ -120,6 +138,14 @@ function NavIcon({ kind }: { kind: IconKind }) {
     return (
       <svg {...common}>
         <path d="M4.6 20V13M12 20V4.8M19.4 20v-9.4" />
+      </svg>
+    );
+  }
+  if (kind === "rss") {
+    return (
+      <svg {...common}>
+        <path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14" />
+        <circle cx="5.8" cy="18.2" r="1.2" fill="currentColor" />
       </svg>
     );
   }

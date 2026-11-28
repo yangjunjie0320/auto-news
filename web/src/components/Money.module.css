@@ -12,5 +12,11 @@
 /* 虚线提示这是换算值。跟随文字颜色，避免在大字号标题下过于抢眼；
    原价和汇率在 title 属性里。 */
 .converted {
-  border-bottom: 1px dotted color-mix(in srgb, currentColor 28%, transparent);
+  border-bottom: 1px dotted transparent;
+  transition: border-color var(--dur-fast) ease;
+}
+
+/* 每个金额都常驻虚线时满屏是下划线，改为悬停才提示「这是换算值」 */
+.converted:hover {
+  border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
 }

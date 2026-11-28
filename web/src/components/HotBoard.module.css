@@ -1,5 +1,5 @@
 .board {
-  padding: var(--space-4) var(--space-5) var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-card);
@@ -7,16 +7,36 @@
   transition: var(--theme-transition);
 }
 
+.board[data-accent="cyan"] {
+  --lead-accent: var(--accent-cyan);
+  --lead-accent-fg: var(--accent-cyan-fg);
+}
+.board[data-accent="emerald"] {
+  --lead-accent: var(--accent-emerald);
+  --lead-accent-fg: var(--accent-emerald-fg);
+}
+.board[data-accent="rose"] {
+  --lead-accent: var(--accent-rose);
+  --lead-accent-fg: var(--accent-rose-fg);
+}
+.board[data-accent="amber"] {
+  --lead-accent: var(--accent-amber);
+  --lead-accent-fg: var(--accent-amber-fg);
+}
+
 .head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .heading {
-  font-size: var(--text-size-md);
-  font-weight: 700;
+  color: var(--text-2);
+  font-size: var(--text-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .more {
@@ -29,6 +49,78 @@
   color: var(--accent-rose-fg);
 }
 
+/* 头条：全站唯一一处大标题，靠字号而不是色块拉开层级 */
+.lead {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.leadMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 6px;
+  color: var(--text-2);
+  font-size: var(--text-size-xs);
+}
+
+.leadLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lead-accent-fg);
+  font-weight: 500;
+}
+
+.leadLabel::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lead-accent);
+}
+
+.leadTitle {
+  margin-bottom: var(--space-2);
+  color: var(--text-0);
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+
+.leadTitle a {
+  transition: color var(--dur-fast) ease;
+}
+
+.leadTitle a:hover {
+  color: var(--lead-accent-fg);
+}
+
+.leadPoints {
+  display: grid;
+  gap: 4px;
+  color: var(--text-soft-strong);
+  font-size: var(--text-size-base);
+  line-height: 1.6;
+}
+
+.leadPoints li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.leadPoints li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.68em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -36,10 +128,10 @@
 
 .row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: baseline;
   gap: var(--space-3);
-  padding: 9px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--border-soft);
 }
 
@@ -50,31 +142,20 @@
 .rank {
   color: var(--rank-rest);
   font-family: var(--font-mono);
-  font-size: var(--text-size-base);
-  font-weight: 700;
+  font-size: var(--text-size-sm);
+  font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.rank[data-rank="1"] {
-  color: var(--rank-1);
-}
-.rank[data-rank="2"] {
-  color: var(--rank-2);
-}
-.rank[data-rank="3"] {
-  color: var(--rank-3);
-}
-
-/* 通栏后标题有足够宽度，最多两行，不再单行截断 */
 .link {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--text-soft-strong);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 500;
   line-height: 1.45;
   transition: color var(--dur-fast) ease;
 }
@@ -83,29 +164,14 @@
   color: var(--accent-rose-fg);
 }
 
-.heat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-  color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-xs);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.heatUnit {
-  font-family: var(--font-body);
-}
-
 @media (max-width: 640px) {
   .board {
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4) var(--space-1);
+  }
+  .leadTitle {
+    font-size: var(--text-size-lg);
   }
   .link {
     font-size: var(--text-size-base);
-  }
-  .heatUnit {
-    display: none;
   }
 }

@@ -21,3 +21,6 @@ web/*.tsbuildinfo
 
 # 部署配置含密钥
 deploy/config.yaml
+
+# publish-digest.sh 检出的 data 分支工作树
+.data-worktree/

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import CurrencyProvider from "@/components/CurrencyProvider";
 import Sidebar from "@/components/Sidebar";
-import { rate } from "@/lib/news";
+import { withBase } from "@/lib/basePath";
+import { generatedAt, rate, sources } from "@/lib/news";
 import "./globals.css";
 
 /**
@@ -37,8 +38,8 @@ export const metadata: Metadata = {
   alternates: {
     types: {
       "application/rss+xml": [
-        { url: "/rss.xml", title: "AUTOHOT — English" },
-        { url: "/rss.zh.xml", title: "AUTOHOT — 中文" },
+        { url: withBase("/rss.xml"), title: "AUTOHOT — English" },
+        { url: withBase("/rss.zh.xml"), title: "AUTOHOT — 中文" },
       ],
     },
   },
@@ -71,8 +72,15 @@ export default function RootLayout({
               <main>{children}</main>
               <footer className="container siteFooter">
                 <p>
-                  Data collected by auto-news-monitor from Yiche, Sina Auto and
-                  Autohome. Prototype for demonstration only.
+                  Compiled from {sources.join(", ")}. Updated{" "}
+                  {formatStamp(generatedAt)}.
+                </p>
+                <p>
+                  <a href={withBase("/rss.xml")}>RSS (English)</a>
+                  <span aria-hidden="true"> · </span>
+                  <a href={withBase("/rss.zh.xml")} lang="zh">
+                    RSS（中文）
+                  </a>
                 </p>
               </footer>
             </div>
@@ -81,4 +89,11 @@ export default function RootLayout({
       </body>
     </html>
   );
+}
+
+/** generatedAt 是 ISO 时间串，页脚只显示到分钟（UTC），避免水合时区差异。 */
+function formatStamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
