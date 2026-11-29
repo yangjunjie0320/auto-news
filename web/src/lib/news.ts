@@ -1,4 +1,8 @@
 import raw from "@/data/news.json";
+import type { Lang } from "./i18n";
+
+// 本模块读取 news.json，只能在服务端组件里引入。
+// 客户端组件只能 import type；日期格式化等纯函数放在 lib/format.ts。
 
 export type Accent = "cyan" | "emerald" | "rose" | "amber";
 
@@ -61,47 +65,86 @@ export interface LabelMeta {
   accent: Accent;
 }
 
+/** news.json 里的原始条目：英文字段在顶层，中文原文并列放在 zh 里。 */
+interface RawItem extends NewsItem {
+  zh: {
+    title: string;
+    points: string[];
+    label: string;
+    source: string;
+    sourceSite: string;
+  };
+}
+
 interface NewsData {
   generatedAt: string;
   rate: Rate;
-  labels: LabelMeta[];
+  labels: (LabelMeta & { nameZh: string })[];
   brands: Brand[];
   sources: string[];
-  items: NewsItem[];
+  sourcesZh: string[];
+  items: RawItem[];
 }
 
-const data = raw as NewsData;
+const data = raw as unknown as NewsData;
 
-/** 全部条目，已按发布时间倒序。 */
-export const allItems: NewsItem[] = data.items;
-export const labels: LabelMeta[] = data.labels;
-export const sources: string[] = data.sources;
 export const generatedAt: string = data.generatedAt;
 export const rate: Rate = data.rate;
-/** 品牌，已按 exportRank 升序（出海销量粗排）。 */
+/** 品牌，已按 exportRank 升序（出海销量粗排）。品牌名两种语言都用原写法。 */
 export const brands: Brand[] = data.brands;
 
-/** 数据快照里最新的一天，用作“今日”。 */
-export const latestDate: string = allItems[0]?.date ?? "";
-
-export function itemsByDate(date: string): NewsItem[] {
-  return allItems.filter((it) => it.date === date);
+/** 把原始条目挑成某一种语言。去掉 zh 字段，避免另一种语言被序列化进页面。 */
+function localize(it: RawItem, lang: Lang): NewsItem {
+  const { zh, ...rest } = it;
+  if (lang === "en") return rest;
+  return {
+    ...rest,
+    title: zh.title,
+    points: zh.points,
+    label: zh.label,
+    source: zh.source,
+    sourceSite: zh.sourceSite,
+    // 中文版显示的就是原文，不存在「未翻译」
+    translated: true,
+  };
 }
 
-export function itemsByLabel(slug: string | null): NewsItem[] {
-  if (!slug || slug === "all") return allItems;
-  return allItems.filter((it) => it.labelSlug === slug);
+export interface NewsSet {
+  /** 全部条目，已按发布时间倒序。 */
+  items: NewsItem[];
+  labels: LabelMeta[];
+  sources: string[];
+  /** 数据快照里最新的一天，用作“今日”。 */
+  latestDate: string;
+  /** 英文版里回退成中文的条目数（中文版恒为 0） */
+  untranslated: number;
 }
 
-export function itemsByBrand(slug: string): NewsItem[] {
-  return allItems.filter((it) => it.brands.includes(slug));
+const cache = new Map<Lang, NewsSet>();
+
+export function getNews(lang: Lang): NewsSet {
+  const hit = cache.get(lang);
+  if (hit) return hit;
+  const items = data.items.map((it) => localize(it, lang));
+  const set: NewsSet = {
+    items,
+    labels: data.labels.map(({ nameZh, ...l }) =>
+      lang === "zh" ? { ...l, name: nameZh } : l,
+    ),
+    sources: lang === "zh" ? data.sourcesZh : data.sources,
+    latestDate: items[0]?.date ?? "",
+    untranslated:
+      lang === "en" ? data.items.filter((it) => !it.translated).length : 0,
+  };
+  cache.set(lang, set);
+  return set;
 }
 
-export function brandBySlug(slug: string): Brand | undefined {
-  return brands.find((b) => b.slug === slug);
+export function itemsByDate(items: NewsItem[], date: string): NewsItem[] {
+  return items.filter((it) => it.date === date);
 }
 
-/** 按关注度取榜单；同分时较新的排前面（allItems 已按时间倒序）。 */
+/** 按关注度取榜单；同分时较新的排前面（items 已按时间倒序）。 */
 export function topByHeat(items: NewsItem[], limit: number): NewsItem[] {
   return [...items].sort((a, b) => b.heat - a.heat).slice(0, limit);
 }
@@ -115,49 +158,4 @@ export function groupByDate(items: NewsItem[]): [string, NewsItem[]][] {
     else map.set(it.date, [it]);
   }
   return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
-}
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "2026-08-01" -> "Aug 1" */
-export function formatDateShort(date: string): string {
-  const [, m, d] = date.split("-").map(Number);
-  return `${MONTHS[m - 1]} ${d}`;
-}
-
-/** "2026-08-01" -> "Sat" */
-export function formatWeekday(date: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-}
-
-/** "2026-08-01" -> "Aug 1 · Sat" */
-export function formatDateLabel(date: string): string {
-  // 写成自然的日期，不用中点串联两个片段
-  return `${formatWeekday(date)}, ${formatDateShort(date)}`;
-}
-
-/** 相对最新快照日期的自然语言天数。 */
-export function relativeDay(date: string): string {
-  const diff = Math.round(
-    (Date.parse(`${latestDate}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) /
-      86_400_000,
-  );
-  if (diff <= 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  return `${diff} days ago`;
 }

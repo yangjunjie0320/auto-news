@@ -1,5 +1,6 @@
 "use client";
 
+import type { Dict } from "@/lib/i18n";
 import type { Brand } from "@/lib/news";
 import styles from "./BrandBar.module.css";
 
@@ -8,16 +9,23 @@ interface Props {
   active: string | null;
   onSelect: (slug: string | null) => void;
   total: number;
+  t: Dict;
 }
 
 /**
  * 顶部品牌栏。品牌直接平铺在这里而不是藏进二级菜单，
  * 顺序按 brands.json 的 exportRank（出海销量粗排）。
  */
-export default function BrandBar({ brands, active, onSelect, total }: Props) {
+export default function BrandBar({
+  brands,
+  active,
+  onSelect,
+  total,
+  t,
+}: Props) {
   return (
     <div className={styles.wrap}>
-      <div className={styles.track} role="tablist" aria-label="Brands">
+      <div className={styles.track} role="tablist" aria-label={t.brandsLabel}>
         <button
           role="tab"
           aria-selected={active === null}
@@ -25,7 +33,7 @@ export default function BrandBar({ brands, active, onSelect, total }: Props) {
           data-active={active === null}
           onClick={() => onSelect(null)}
         >
-          All brands
+          {t.allBrands}
           <span className={styles.count}>{total}</span>
         </button>
 
@@ -36,7 +44,7 @@ export default function BrandBar({ brands, active, onSelect, total }: Props) {
             key={b.slug}
             role="tab"
             aria-selected={active === b.slug}
-            title={`${b.name} — ${b.count} item${b.count === 1 ? "" : "s"}`}
+            title={t.brandTitle(b.name, b.count)}
             className={styles.brand}
             data-active={active === b.slug}
             data-origin={b.origin}

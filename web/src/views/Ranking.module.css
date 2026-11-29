@@ -1,77 +1,52 @@
 .page {
-  padding-top: var(--space-6);
-  padding-bottom: var(--space-6);
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-7);
 }
 
 .hero {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
-.h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.sub {
-  margin: 3px 0 0;
-  color: var(--text-2);
-  font-size: var(--text-size-sm);
-}
-
+/* 一张顶边红线的白卡（规范 Card top），行间 1px 分隔 */
 .list {
   display: flex;
   flex-direction: column;
+  padding: 8px 28px;
 }
 
 .row {
   display: flex;
-  gap: var(--space-3);
-  padding: 14px 0;
-  border-top: 1px solid var(--border-soft);
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
 }
 
 .row:first-child {
   border-top: none;
 }
 
-.row[data-accent="cyan"] {
-  --row-accent-fg: var(--accent-cyan-fg);
-  --row-accent: var(--accent-cyan);
-}
-.row[data-accent="emerald"] {
-  --row-accent-fg: var(--accent-emerald-fg);
-  --row-accent: var(--accent-emerald);
-}
-.row[data-accent="rose"] {
-  --row-accent-fg: var(--accent-rose-fg);
-  --row-accent: var(--accent-rose);
-}
-.row[data-accent="amber"] {
-  --row-accent-fg: var(--accent-amber-fg);
-  --row-accent: var(--accent-amber);
-}
-
+/* 规范 NumberedList：编号是红色实心圆、白色 DM Sans 数字。
+   前三名实心，其余描边，排名先后一眼可见。 */
 .rank {
+  display: inline-flex;
   flex-shrink: 0;
-  width: 26px;
-  padding-top: 1px;
-  color: var(--rank-rest);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-md);
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--red);
+  border-radius: var(--radius-pill);
+  color: var(--emph);
+  font-size: var(--text-size-base);
+  line-height: 1;
 }
 
-.rank[data-rank="1"] {
-  color: var(--rank-1);
-}
-.rank[data-rank="2"] {
-  color: var(--rank-2);
-}
+.rank[data-rank="1"],
+.rank[data-rank="2"],
 .rank[data-rank="3"] {
-  color: var(--rank-3);
+  background: var(--red);
+  color: #ffffff;
 }
 
 .body {
@@ -81,16 +56,18 @@
 
 .title {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--text-0);
   font-size: var(--text-size-md);
+  font-weight: 700;
   line-height: 1.45;
-  font-weight: 600;
-  transition: color var(--dur-fast) ease;
 }
 
 .title:hover {
-  color: var(--row-accent-fg);
+  color: var(--title);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
 .meta {
@@ -99,29 +76,22 @@
   flex-wrap: wrap;
   gap: 4px var(--space-3);
   color: var(--text-2);
-  font-size: var(--text-size-xs);
+  font-size: var(--text-size-sm);
 }
 
-/* 与 NewsCard 一致：色点 + 文字，不用胶囊 */
-.label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--row-accent-fg);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.label::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--row-accent);
-}
-
-.source,
-.date {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+@media (max-width: 640px) {
+  .page {
+    padding-top: var(--space-6);
+  }
+  .list {
+    padding: 4px 16px;
+  }
+  .row {
+    gap: var(--space-3);
+  }
+  .rank {
+    width: 30px;
+    height: 30px;
+    font-size: var(--text-size-sm);
+  }
 }

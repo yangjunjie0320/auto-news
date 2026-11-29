@@ -1,54 +1,46 @@
-import type { Metadata } from "next";
 import Money from "@/components/Money";
 import NewsCard from "@/components/NewsCard";
-import {
-  allItems,
-  formatDateLabel,
-  groupByDate,
-  relativeDay,
-  topByHeat,
-} from "@/lib/news";
-import styles from "./daily.module.css";
+import { formatDateLabel, relativeDay } from "@/lib/format";
+import { dict, type Lang } from "@/lib/i18n";
+import { getNews, groupByDate, topByHeat } from "@/lib/news";
+import styles from "./Daily.module.css";
 
-export const metadata: Metadata = {
-  title: "Daily Digest — AUTOHOT",
-  description:
-    "A day-by-day recap of China's auto industry: launches, sales data and industry buzz.",
-};
-
-export default function DailyPage() {
-  const days = groupByDate(allItems);
+export default function Daily({ lang }: { lang: Lang }) {
+  const t = dict[lang];
+  const { items, latestDate } = getNews(lang);
+  const days = groupByDate(items);
 
   return (
     <div className={`container ${styles.page}`}>
-      <div className={styles.hero}>
-        <h1 className={styles.h1}>Daily Digest</h1>
-        <p className={styles.sub}>
-          {allItems.length} items across {days.length} days
-        </p>
-      </div>
+      <header className={styles.hero}>
+        <p className="eyebrow">{t.dailyTitle}</p>
+        <h1 className="title">{t.dailySub(items.length, days.length)}</h1>
+      </header>
 
-      {days.map(([date, items]) => {
-        const lead = topByHeat(items, 1)[0];
+      {days.map(([date, dayItems]) => {
+        const lead = topByHeat(dayItems, 1)[0];
         return (
-          <section key={date} className={styles.day}>
+          <section key={date} className={`card ${styles.day}`}>
             <header className={styles.dayHead}>
-              <h2 className={styles.dayTitle}>{formatDateLabel(date)}</h2>
+              <h2 className={styles.dayTitle}>{formatDateLabel(date, lang)}</h2>
               <span className={styles.dayMeta}>
-                {items.length === 1 ? "1 item" : `${items.length} items`},{" "}
-                {relativeDay(date).toLowerCase()}
+                {t.dayMeta(
+                  dayItems.length,
+                  relativeDay(date, latestDate, lang),
+                )}
               </span>
             </header>
 
             {lead && (
+              // 当天头条用规范的结论条：pink 底、左边红线
               <p className={styles.lead}>
-                <span className={styles.leadTag}>Top story</span>
+                <span className={styles.leadTag}>{t.topStory}</span>
                 <Money>{lead.title}</Money>
               </p>
             )}
 
             <div className={styles.cards}>
-              {items.map((it) => (
+              {dayItems.map((it) => (
                 <NewsCard key={it.id} item={it} />
               ))}
             </div>

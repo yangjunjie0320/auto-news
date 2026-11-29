@@ -1,29 +1,24 @@
-import type { Metadata } from "next";
 import Money from "@/components/Money";
-import { allItems, formatDateLabel, topByHeat } from "@/lib/news";
-import styles from "./ranking.module.css";
+import { formatDateLabel } from "@/lib/format";
+import { dict, type Lang } from "@/lib/i18n";
+import { getNews, topByHeat } from "@/lib/news";
+import styles from "./Ranking.module.css";
 
-export const metadata: Metadata = {
-  title: "Trending — AUTOHOT",
-  description: "The most notable China auto industry stories in the archive.",
-};
-
-export default function RankingPage() {
-  const ranked = topByHeat(allItems, 30);
+export default function Ranking({ lang }: { lang: Lang }) {
+  const t = dict[lang];
+  const ranked = topByHeat(getNews(lang).items, 30);
 
   return (
     <div className={`container ${styles.page}`}>
-      <div className={styles.hero}>
-        <h1 className={styles.h1}>Trending</h1>
-        <p className={styles.sub}>
-          The {ranked.length} most notable stories in the archive
-        </p>
-      </div>
+      <header className={styles.hero}>
+        <p className="eyebrow">{t.rankingTitle}</p>
+        <h1 className="title">{t.rankingSub(ranked.length)}</h1>
+      </header>
 
-      <ol className={styles.list}>
+      <ol className={`card ${styles.list}`} data-variant="top">
         {ranked.map((item, i) => (
           <li key={item.id} className={styles.row} data-accent={item.accent}>
-            <span className={styles.rank} data-rank={i + 1}>
+            <span className={`num ${styles.rank}`} data-rank={i + 1}>
               {i + 1}
             </span>
             <div className={styles.body}>
@@ -36,11 +31,9 @@ export default function RankingPage() {
                 <Money>{item.title}</Money>
               </a>
               <div className={styles.meta}>
-                <span className={styles.label}>{item.label}</span>
-                <span className={styles.source}>{item.sourceSite}</span>
-                <span className={styles.date}>
-                  {formatDateLabel(item.date)}
-                </span>
+                <span className="tag">{item.label}</span>
+                <span>{item.sourceSite}</span>
+                <span>{formatDateLabel(item.date, lang)}</span>
               </div>
             </div>
           </li>

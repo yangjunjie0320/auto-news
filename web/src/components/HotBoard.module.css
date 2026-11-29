@@ -1,124 +1,81 @@
+/* 头条深蓝卡 + 右侧榜单白卡。宽屏左右排，窄屏上下排。 */
 .board {
-  padding: var(--space-4) var(--space-5) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
-  transition: var(--theme-transition);
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: stretch;
+  margin-bottom: var(--space-7);
 }
 
-.board[data-accent="cyan"] {
-  --lead-accent: var(--accent-cyan);
-  --lead-accent-fg: var(--accent-cyan-fg);
-}
-.board[data-accent="emerald"] {
-  --lead-accent: var(--accent-emerald);
-  --lead-accent-fg: var(--accent-emerald-fg);
-}
-.board[data-accent="rose"] {
-  --lead-accent: var(--accent-rose);
-  --lead-accent-fg: var(--accent-rose-fg);
-}
-.board[data-accent="amber"] {
-  --lead-accent: var(--accent-amber);
-  --lead-accent-fg: var(--accent-amber-fg);
-}
-
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-
-.heading {
-  color: var(--text-2);
-  font-size: var(--text-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.more {
-  color: var(--text-2);
-  font-size: var(--text-size-xs);
-  transition: color var(--dur-fast) ease;
-}
-
-.more:hover {
-  color: var(--accent-rose-fg);
-}
-
-/* 头条：全站唯一一处大标题，靠字号而不是色块拉开层级 */
 .lead {
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--border-soft);
+  padding: 30px 34px 32px;
 }
 
+/* 深蓝卡里：标签 navy-label，标题白色，正文 navy-body（规范 Card dark） */
 .leadMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 6px;
-  color: var(--text-2);
-  font-size: var(--text-size-xs);
-}
-
-.leadLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--lead-accent-fg);
-  font-weight: 500;
-}
-
-.leadLabel::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lead-accent);
+  margin-bottom: var(--space-3);
+  color: var(--navy-label);
+  font-size: var(--text-size-sm);
+  font-weight: 700;
 }
 
 .leadTitle {
-  margin-bottom: var(--space-2);
-  color: var(--text-0);
-  font-size: 1.3125rem;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.012em;
+  margin-bottom: var(--space-5);
+  color: #ffffff;
+  font-size: clamp(1.5rem, 1.05rem + 1.4vw, 2.125rem);
+  font-weight: 900;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
 .leadTitle a {
-  transition: color var(--dur-fast) ease;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color var(--dur-fast) ease;
 }
 
 .leadTitle a:hover {
-  color: var(--lead-accent-fg);
+  text-decoration-color: var(--red-soft);
 }
 
 .leadPoints {
   display: grid;
-  gap: 4px;
-  color: var(--text-soft-strong);
+  gap: 8px;
+  max-width: 64ch;
+  color: var(--navy-body);
   font-size: var(--text-size-base);
   line-height: 1.6;
 }
 
 .leadPoints li {
   position: relative;
-  padding-left: 14px;
+  padding-left: 16px;
 }
 
 .leadPoints li::before {
   content: "";
   position: absolute;
-  left: 2px;
+  left: 0;
   top: 0.68em;
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--text-2);
+  background: var(--red-soft);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 22px 26px 24px;
+}
+
+.sideLabel {
+  color: var(--text-3);
+  font-size: var(--text-size-sm);
+  font-weight: 700;
 }
 
 .list {
@@ -128,50 +85,81 @@
 
 .row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: baseline;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-3);
-  padding: 10px 0;
-  border-top: 1px solid var(--border-soft);
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
 }
 
 .row:first-child {
   border-top: none;
 }
 
+/* 规范 NumberedList：红色实心圆，白色 DM Sans 数字。排名是真实的先后顺序，所以用编号。 */
 .rank {
-  color: var(--rank-rest);
-  font-family: var(--font-mono);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--red);
+  color: #ffffff;
   font-size: var(--text-size-sm);
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .link {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: var(--text-soft-strong);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  color: var(--text-0);
+  font-size: var(--text-size-base);
+  font-weight: 700;
   line-height: 1.45;
-  transition: color var(--dur-fast) ease;
 }
 
 .link:hover {
-  color: var(--accent-rose-fg);
+  color: var(--title);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.more {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: var(--space-2);
+  color: var(--link);
+  font-size: var(--text-size-sm);
+  font-weight: 700;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (max-width: 1000px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
   .board {
-    padding: var(--space-3) var(--space-4) var(--space-1);
+    margin-bottom: var(--space-6);
   }
-  .leadTitle {
-    font-size: var(--text-size-lg);
+  .lead {
+    padding: 22px 20px 24px;
   }
-  .link {
-    font-size: var(--text-size-base);
+  .side {
+    padding: 18px 20px 20px;
   }
+}
+
+/* balance 会在中文词中间断行（「12月上 / 市」），中文改用 pretty */
+:global([lang="zh-Hans"]) .leadTitle {
+  text-wrap: pretty;
 }

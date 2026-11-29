@@ -1,0 +1,107 @@
+/* 报头：在顶部红蓝条下面一行排开，底部 1px 分隔线 */
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  color: var(--title);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-bar);
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.wordmark {
+  font-family: var(--font-num);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.link,
+.text {
+  color: var(--text-1);
+  font-size: var(--text-size-base);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 10px;
+  transition:
+    color var(--dur-fast) ease,
+    text-decoration-color var(--dur-fast) ease;
+}
+
+.link:hover,
+.text:hover {
+  color: var(--title);
+}
+
+/* 当前栏目：深蓝加粗 + 红线，对应规范里「红色是强调」 */
+.link[aria-current="page"] {
+  color: var(--title);
+  font-weight: 700;
+  text-decoration-color: var(--red);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* 窄屏：品牌和工具一行，栏目换到第二行并可横向滚动 */
+@media (max-width: 900px) {
+  .masthead {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 10px;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tools {
+    gap: var(--space-3);
+  }
+}
+
+@media (max-width: 420px) {
+  .wordmark {
+    display: none;
+  }
+}

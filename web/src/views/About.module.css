@@ -1,72 +1,67 @@
 .page {
-  padding-top: var(--space-6);
-  padding-bottom: var(--space-6);
+  max-width: 880px;
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-7);
 }
 
-.h1 {
-  margin-bottom: var(--space-4);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+.hero {
+  margin-bottom: var(--space-5);
 }
 
 .h2 {
   margin: var(--space-6) 0 var(--space-3);
-  font-size: var(--text-size-md);
-  font-weight: 700;
+  color: var(--title);
+  font-size: var(--text-size-lg);
+  font-weight: 900;
 }
 
 .lead {
-  margin: 0;
   color: var(--text-1);
   font-size: var(--text-size-md);
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 .facts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-3);
-  margin: var(--space-5) 0 0;
-}
-
-.fact {
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
+  gap: var(--space-4);
+  margin: var(--space-6) 0 0;
+  padding: 28px 32px;
 }
 
 .fact dt {
-  color: var(--text-2);
-  font-size: var(--text-size-xs);
+  color: var(--navy-label);
+  font-size: var(--text-size-sm);
+  font-weight: 700;
 }
 
 .fact dd {
-  margin: 3px 0 0;
-  color: var(--text-0);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-xl);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  margin: 4px 0 0;
+  color: var(--dark-num);
+  font-size: 2.5rem;
+  line-height: 1.1;
 }
 
 .list {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--text-1);
-  font-size: var(--text-size-base);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list li {
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--title);
+  font-size: var(--text-size-sm);
+  font-weight: 700;
 }
 
 .note {
-  margin: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
+  padding: 20px 24px;
   color: var(--text-1);
   font-size: var(--text-size-base);
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 .note strong {
@@ -76,12 +71,18 @@
 .stamp {
   margin-top: var(--space-6);
   color: var(--text-2);
-  font-family: var(--font-mono);
   font-size: var(--text-size-xs);
 }
 
 @media (max-width: 640px) {
+  .page {
+    padding-top: var(--space-6);
+  }
   .facts {
     grid-template-columns: repeat(2, 1fr);
+    padding: 22px 20px;
+  }
+  .fact dd {
+    font-size: 2rem;
   }
 }

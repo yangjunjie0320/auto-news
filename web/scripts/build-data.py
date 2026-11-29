@@ -298,9 +298,11 @@ def transform(row: dict, translations: dict) -> dict:
         # 「微博·某博主」-> source 用博主名，sourceSite 统一为 Weibo
         handle = row["source"].split("·", 1)[-1]
         source_en, site_en = handle, WEIBO_SITE_EN
+        source_zh, site_zh = handle, "微博"
     else:
         source_en = SOURCE_EN.get(row["source"], row["source"])
         site_en = SITE_EN.get(site, site)
+        source_zh, site_zh = row["source"], site
     # 扫读锚点。优先用翻译环节挑的（它看得懂上下文），没有就正则兜底。
     figure = row.get("figure_en", "").strip()
     if not figure and translated:
@@ -328,6 +330,15 @@ def transform(row: dict, translations: dict) -> dict:
         "time": local.strftime("%H:%M"),
         "heat": compute_heat(row),
         "featured": False,
+        # 中文版网站（/zh/）用的原文字段，直接取 digest，不经过翻译链路。
+        # lib/news.ts 在服务端按语言挑字段，只把当前语言的那份传给浏览器。
+        "zh": {
+            "title": row["title"],
+            "points": split_points(row["summary"]),
+            "label": row["label"] if row["label"] in LABEL_META else "其他",
+            "source": source_zh,
+            "sourceSite": site_zh,
+        },
     }
 
 
@@ -525,7 +536,12 @@ def main() -> None:
         if it["label"] not in seen:
             seen.add(it["label"])
             labels.append(
-                {"name": it["label"], "slug": it["labelSlug"], "accent": it["accent"]}
+                {
+                    "name": it["label"],
+                    "nameZh": it["zh"]["label"],
+                    "slug": it["labelSlug"],
+                    "accent": it["accent"],
+                }
             )
 
     generated_at = datetime.now(timezone.utc)
@@ -535,6 +551,7 @@ def main() -> None:
         "labels": labels,
         "brands": brand_out,
         "sources": sorted({it["source"] for it in items}),
+        "sourcesZh": sorted({it["zh"]["source"] for it in items}),
         "items": items,
     }
 

@@ -1,44 +1,17 @@
 .page {
-  padding-top: var(--space-6);
-  padding-bottom: var(--space-6);
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-7);
 }
 
 .hero {
-  margin-bottom: var(--space-5);
-}
-
-/* 日期放在标题上方做眉题：新闻站读者先确认「这是哪天的」 */
-.kicker {
-  margin: 0 0 var(--space-1);
-  color: var(--accent-rose-fg);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-
-.sub {
-  margin: var(--space-1) 0 0;
-  color: var(--text-2);
-  font-size: var(--text-size-sm);
-}
-
-.board {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
 @media (max-width: 640px) {
   .page {
-    padding-top: var(--space-5);
+    padding-top: var(--space-6);
   }
-  .h1 {
-    font-size: var(--text-size-2xl);
+  .hero {
+    margin-bottom: var(--space-5);
   }
 }

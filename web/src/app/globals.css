@@ -1,117 +1,109 @@
-/* 设计 token：结构参考 AIHOT，色相换成汽车主题（暗色为默认，机械灰蓝 + 刹车灯橙红） */
-:root,
-:root[data-theme="dark"] {
-  color-scheme: dark;
+/* 设计 token：取自「易车汇报」设计规范 —— 红、深蓝、白三色。
+   规范原本是 1920×1080 的 PPT，这里按网页尺度缩放，颜色和组件语汇照搬：
+   - 每页顶部一条红蓝横条（红 1/3、深蓝 2/3），是这套风格最好认的标记
+   - 红色小标题（eyebrow）+ 深蓝结论标题
+   - 白卡：line 1px 描边、14px 圆角、不用阴影；深蓝卡放最重要的内容
+   - 数字用 DM Sans 800，文字用 Noto Sans SC
+   四个 accent key 是 build-data.py 输出的数据契约，名字保留，值映射到规范色：
+     cyan   （产品发布/谍照）  -> navy：最大宗的新车资讯，用品牌主色
+     rose   （车圈热点/出海）  -> red：最需要被注意
+     emerald（市场数据/资本）  -> blue：规范里图表的第二数据色
+     amber  （政策监管/分析）  -> sky 底 navy 字：浅色胶囊，与前三种实心色区分
+   规范只有亮色；暗色主题用规范里的 navy-deep / navy 系推出来，不另起配色。 */
+:root {
+  --red: #d7262e;
+  --red-soft: #ff7a7f;
+  --navy: #0b2d6b;
+  --navy-deep: #081430;
+  --blue: #1f5bd6;
+  --pink: #fdecec;
+  --sky: #e8eef8;
+  --navy-label: #9fb3d9;
+  --navy-body: #d5deee;
+  --track: #c9d4ea;
 
-  --bg-0: #0f1319;
-  --bg-1: #161b23;
-  --bg-2: #1b212b;
-  --surface-0: rgba(255, 255, 255, 0.03);
-  --surface-1: rgba(255, 255, 255, 0.04);
-  --surface-2: rgba(255, 255, 255, 0.07);
-  --surface-3: rgba(255, 255, 255, 0.1);
-  --surface-card: #161b23;
-  --surface-card-hover: #1b212b;
-  --surface-elevated: #1b212b;
-
-  --text-0: #e9ecf1;
-  --text-1: #9aa4b2;
-  --text-2: #7a8494;
-  --text-soft-strong: rgba(233, 236, 241, 0.85);
-  --text-soft-medium: rgba(233, 236, 241, 0.55);
-
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.13);
-  --border-soft: rgba(255, 255, 255, 0.06);
-  --border-emphasis: rgba(255, 255, 255, 0.22);
-
-  --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.35);
-  --shadow-card: none;
-  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.4);
-
-  /* accent 按分类编码信息，不是装饰：
-     rose=热点与出海 cyan=产品线 emerald=数字与资本 amber=政策与分析
-     rose 用高饱和信号红（刹车灯亮起的那一下），而不是低饱和陶土色 */
-  --accent-rose: #ff4d2e;
-  --accent-cyan: #4a9ec9;
-  --accent-emerald: #5fc79a;
-  --accent-amber: #d9b46a;
-  --accent-rose-fg: #ff6a4f;
-  --accent-cyan-fg: #6fb4d9;
-  --accent-emerald-fg: #5fc79a;
-  --accent-amber-fg: #d9b46a;
-
-  --rank-1: #e2603f;
-  --rank-2: #d68a52;
-  --rank-3: #d9b46a;
-  --rank-rest: #7a8494;
-
-  --page-bg-solid: #0f1319;
-  --header-bg: rgba(15, 19, 25, 0.82);
+  --stripe-height: 10px;
+  --accent-border: 6px;
+  --radius-card: 14px;
+  --radius-media: 10px;
+  --radius-bar: 6px;
+  --radius-pill: 999px;
 }
 
+:root,
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg-0: #f5f6f7;
-  --bg-1: #f0f1f3;
-  --bg-2: #e4e6e9;
-  --surface-0: rgba(24, 33, 45, 0.025);
-  --surface-1: rgba(24, 33, 45, 0.04);
-  --surface-2: rgba(24, 33, 45, 0.06);
-  --surface-3: rgba(24, 33, 45, 0.09);
+  --page-bg-solid: #fafbfd;
   --surface-card: #ffffff;
-  --surface-card-hover: #ffffff;
-  --surface-elevated: #ffffff;
+  --surface-1: rgba(11, 45, 107, 0.035);
+  --surface-2: var(--sky);
+  --surface-3: #d9e3f3;
 
-  --text-0: #18212d;
-  --text-1: #5a6470;
-  --text-2: #6a7481;
-  --text-soft-strong: rgba(24, 33, 45, 0.92);
-  --text-soft-medium: rgba(24, 33, 45, 0.55);
+  /* ink 正文强调 / mute 正文 / 元信息 / gray 只用在加粗大字 */
+  --text-0: #101828;
+  --text-1: #4a5468;
+  --text-2: #5d6780;
+  --text-3: #7a849a;
+  --title: var(--navy);
+  --emph: var(--red);
 
-  --border: #e3e5e8;
-  --border-strong: #d7dade;
-  --border-soft: #edeef0;
-  --border-emphasis: #89939f;
+  --border: #e1e6ef;
+  --border-strong: var(--track);
+  --border-soft: #e9edf4;
+  --border-emphasis: var(--navy);
 
-  --shadow: 0 12px 32px rgba(24, 33, 45, 0.12);
-  --shadow-soft: 0 4px 12px rgba(24, 33, 45, 0.06);
-  --shadow-card: 0 1px 2px rgba(24, 33, 45, 0.05);
-  --shadow-card-hover: 0 6px 18px rgba(24, 33, 45, 0.09);
+  /* 深蓝卡：头条、关于页数据 */
+  --dark-card: var(--navy);
+  --dark-num: var(--red-soft);
 
-  --accent-rose: #b8422a;
-  --accent-cyan: #1a6285;
-  --accent-emerald: #2f7d5c;
-  --accent-amber: #96702e;
-  --accent-rose-fg: #b8422a;
-  --accent-cyan-fg: #1a6285;
-  --accent-emerald-fg: #2a6e51;
-  --accent-amber-fg: #7c5a24;
+  --accent-emerald: var(--blue);
+  --accent-cyan: var(--navy);
+  --accent-rose: var(--red);
+  --accent-amber: #4a5468;
 
-  --rank-1: #b8422a;
-  --rank-2: #a3642f;
-  --rank-3: #96702e;
-  --rank-rest: #6a7481;
+  --link: var(--blue);
+}
 
-  --page-bg-solid: #f5f6f7;
-  --header-bg: rgba(245, 246, 247, 0.85);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page-bg-solid: var(--navy-deep);
+  --surface-card: #0d1d42;
+  --surface-1: rgba(213, 222, 238, 0.04);
+  --surface-2: rgba(213, 222, 238, 0.09);
+  --surface-3: rgba(213, 222, 238, 0.16);
+
+  --text-0: #f1f4fa;
+  --text-1: var(--navy-body);
+  --text-2: #aebcd9;
+  --text-3: var(--navy-label);
+  --title: #ffffff;
+  --emph: var(--red-soft);
+
+  --border: rgba(213, 222, 238, 0.12);
+  --border-strong: rgba(213, 222, 238, 0.22);
+  --border-soft: rgba(213, 222, 238, 0.08);
+  --border-emphasis: var(--navy-label);
+
+  --dark-card: var(--navy);
+  --dark-num: var(--red-soft);
+
+  --accent-emerald: #6f9bf0;
+  --accent-cyan: var(--navy-label);
+  --accent-rose: var(--red-soft);
+  --accent-amber: var(--navy-body);
+
+  --link: #8fb0f5;
 }
 
 :root {
-  /* 字体由 layout.tsx 的 next/font 注入，自托管，不依赖外部 CDN。
-     后面的系统栈是加载失败时的兜底，也负责 CJK 字形。 */
-  --font-body:
-    var(--font-plex-sans), system-ui, -apple-system, "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono:
-    var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, Consolas,
-    monospace;
-
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
+  /* 字体来自 @fontsource-variable，随构建产物自托管（见 layout.tsx）。
+     Noto Sans SC 按 unicode-range 切片，浏览器只下载页面用到的那几片。 */
+  --font-sans:
+    "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", Arial, sans-serif;
+  --font-num: "DM Sans Variable", "DM Sans", var(--font-sans);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -119,18 +111,17 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 48px;
 
-  --text-size-xs: 0.75rem;
-  --text-size-sm: 0.8125rem;
-  --text-size-base: 0.875rem;
-  --text-size-md: 1rem;
-  --text-size-lg: 1.125rem;
-  --text-size-xl: 1.25rem;
-  --text-size-2xl: 1.5rem;
+  --text-size-xs: 0.8125rem;
+  --text-size-sm: 0.875rem;
+  --text-size-base: 0.9375rem;
+  --text-size-md: 1.0625rem;
+  --text-size-lg: 1.25rem;
+  --text-size-xl: 1.5rem;
+  --text-size-2xl: 2rem;
 
-  --content-width: 900px;
-  --header-height: 56px;
-  --sidebar-width: 240px;
+  --content-width: 1120px;
 
   --dur-press: 80ms;
   --dur-fast: 120ms;
@@ -138,7 +129,7 @@
   --dur-enter: 240ms;
   --theme-transition:
     background-color 220ms ease, background 220ms ease, color 180ms ease,
-    border-color 180ms ease, box-shadow 220ms ease;
+    border-color 180ms ease;
 }
 
 *,
@@ -156,9 +147,10 @@ body {
   transition: var(--theme-transition);
   background: var(--page-bg-solid);
   color: var(--text-0);
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: var(--text-size-base);
   line-height: 1.6;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -178,8 +170,117 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+p {
+  margin: 0;
+}
+
+/* 顶部红蓝条：红 1/3、深蓝 2/3。两段实色，硬分界，不是渐变过渡。 */
+.stripe {
+  height: var(--stripe-height);
+  background: linear-gradient(
+    to right,
+    var(--red) 0 33.333%,
+    var(--navy) 33.333% 100%
+  );
+}
+
+/* 页眉：红色小标题 + 深蓝结论标题 */
+.eyebrow {
+  margin-bottom: 6px;
+  color: var(--emph);
+  font-size: var(--text-size-md);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.title {
+  color: var(--title);
+  font-size: clamp(1.625rem, 1.1rem + 1.6vw, 2.375rem);
+  font-weight: 900;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* 卡片：白底、1px 描边、14px 圆角，不用阴影 */
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  transition: var(--theme-transition);
+}
+
+.card[data-variant="top"] {
+  border-top: var(--accent-border) solid var(--red);
+}
+
+.card[data-variant="left"] {
+  border-left: var(--accent-border) solid var(--red);
+}
+
+.card[data-variant="dark"] {
+  background: var(--dark-card);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* 数字：DM Sans 800 */
+.num {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 分类胶囊：颜色由 data-accent 决定 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--tag-bg, var(--navy));
+  color: var(--tag-fg, #ffffff);
+  font-size: var(--text-size-xs);
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+[data-accent="cyan"] {
+  --tag-bg: var(--navy);
+  --tag-fg: #ffffff;
+  --a-fg: var(--accent-cyan);
+}
+[data-accent="rose"] {
+  --tag-bg: var(--red);
+  --tag-fg: #ffffff;
+  --a-fg: var(--accent-rose);
+}
+[data-accent="emerald"] {
+  --tag-bg: var(--blue);
+  --tag-fg: #ffffff;
+  --a-fg: var(--accent-emerald);
+}
+[data-accent="amber"] {
+  --tag-bg: var(--sky);
+  --tag-fg: var(--navy);
+  --a-fg: var(--accent-amber);
+}
+
+/* 暗色下 navy 胶囊会融进底色，抬亮一档 */
+:root[data-theme="dark"] [data-accent="cyan"] {
+  --tag-bg: #2a4f9e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 button {
@@ -189,7 +290,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-cyan-fg);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -197,7 +298,7 @@ button {
   width: 100%;
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-6);
 }
 
 @media (max-width: 640px) {
@@ -206,46 +307,33 @@ button {
   }
 }
 
-.shell {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-.shell > * {
-  min-width: 0;
-}
-
-.content {
-  min-width: 0;
-}
-
 .siteFooter {
   display: grid;
   gap: var(--space-1);
-  margin-top: var(--space-4);
   padding-top: var(--space-5);
-  padding-bottom: var(--space-6);
-  border-top: 1px solid var(--border-soft);
+  padding-bottom: var(--space-7);
+  border-top: 1px solid var(--border);
 }
 
 .siteFooter p {
-  margin: 0;
   color: var(--text-2);
   font-size: var(--text-size-xs);
 }
 
 .siteFooter a {
-  color: var(--text-1);
-  transition: color var(--dur-fast) ease;
+  color: var(--link);
 }
 
 .siteFooter a:hover {
-  color: var(--accent-rose-fg);
+  text-decoration: underline;
 }
 
-@media (max-width: 900px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* 中文版行距放宽一档。用属性选择器只命中 SiteShell 那一层：
+   :lang() 会匹配所有后代，优先级又与类选择器相同，会盖掉各组件自己的行高。 */
+[lang="zh-Hans"] {
+  line-height: 1.75;
+}
+
+[lang="zh-Hans"] .title {
+  text-wrap: pretty;
 }

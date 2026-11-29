@@ -1,30 +1,31 @@
+/* 筛选区：来源（下划线标签）、分类（胶囊）、搜索框。 */
 .bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-5);
 }
 
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: 6px;
 }
 
+/* 分类胶囊：未选中是描边白底，选中是深蓝底白字（规范的标签胶囊 + 品牌主色） */
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
+  gap: 6px;
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
   color: var(--text-1);
-  font-size: var(--text-size-base);
+  font-size: var(--text-size-sm);
+  font-weight: 500;
   transition:
     background var(--dur-fast) ease,
     color var(--dur-fast) ease,
@@ -32,60 +33,53 @@
 }
 
 .tab:hover {
+  border-color: var(--border-strong);
   background: var(--surface-2);
-  color: var(--text-0);
+  color: var(--title);
 }
 
-/* 选中态用实心品牌色：页面里唯一的实心色块，兼作亮色主题的视觉锚点 */
 .tab[data-active="true"] {
-  background: var(--accent-rose);
-  border-color: var(--accent-rose);
-  color: #fff;
-  font-weight: 600;
-}
-
-.tab[data-active="true"]:hover {
-  background: var(--accent-rose);
-  color: #fff;
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .count {
   color: var(--text-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: var(--text-size-xs);
-  font-variant-numeric: tabular-nums;
+  font-weight: 800;
 }
 
 .tab[data-active="true"] .count {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--navy-label);
 }
 
 .search {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 200px;
+  min-width: 220px;
 }
 
 .searchIcon {
   position: absolute;
-  left: 9px;
+  left: 12px;
   color: var(--text-2);
   pointer-events: none;
 }
 
 .input {
   width: 100%;
-  padding: 6px 28px 6px 30px;
+  padding: 7px 32px 7px 34px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
   color: var(--text-0);
   font: inherit;
   font-size: var(--text-size-sm);
-  transition:
-    border-color var(--dur-fast) ease,
-    background var(--dur-fast) ease;
+  transition: border-color var(--dur-fast) ease;
 }
 
 .input::placeholder {
@@ -95,7 +89,6 @@
 .input:focus {
   outline: none;
   border-color: var(--border-emphasis);
-  background: var(--surface-0);
 }
 
 .input::-webkit-search-cancel-button {
@@ -104,109 +97,163 @@
 
 .clear {
   position: absolute;
-  right: 8px;
+  right: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: var(--surface-3);
   color: var(--text-1);
   font-size: 13px;
   line-height: 1;
-  transition: background var(--dur-fast) ease;
 }
 
 .clear:hover {
-  background: var(--border-emphasis);
-  color: var(--text-0);
+  background: var(--navy);
+  color: #ffffff;
 }
 
 .result {
-  margin: 0 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
   color: var(--text-1);
   font-size: var(--text-size-sm);
 }
 
-.result strong {
-  color: var(--text-0);
-  font-family: var(--font-mono);
-}
-
 .empty {
+  padding: var(--space-6) 0;
   color: var(--text-2);
-  font-size: var(--text-size-sm);
-}
-
-@media (max-width: 640px) {
-  .search {
-    width: 100%;
-    min-width: 0;
-  }
+  font-size: var(--text-size-base);
 }
 
 .reset {
-  margin-left: var(--space-3);
-  padding: 2px 9px;
+  padding: 2px 12px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--text-1);
   font-size: var(--text-size-xs);
-  transition:
-    background var(--dur-fast) ease,
-    color var(--dur-fast) ease;
+  font-weight: 700;
 }
 
 .reset:hover {
-  background: var(--surface-2);
-  color: var(--text-0);
+  border-color: var(--navy);
+  color: var(--title);
 }
 
-/* 来源作用域：下划线标签。和分类的填充药丸形状不同，是为了让读者一眼分出
-   这是两种不同的筛选——之前两排都是红底药丸，分不清哪排管什么。 */
+/* 来源作用域：下划线标签，和分类胶囊形状不同，读者一眼分出这是两种筛选。
+   选中线用红色：规范里红色是强调。 */
 .scopes {
   display: flex;
   align-items: baseline;
-  gap: var(--space-4);
-  margin-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border-soft);
+  gap: var(--space-5);
+  width: 100%;
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
 }
 
 .scope {
-  padding: 0 0 7px;
+  margin-bottom: -1px;
+  padding: 0 0 9px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
   border-radius: 0;
   background: none;
   color: var(--text-2);
   font: inherit;
-  font-size: var(--text-size-sm);
+  font-size: var(--text-size-base);
+  font-weight: 500;
   cursor: pointer;
   transition: color var(--dur-fast) ease;
 }
 
 .scope:hover {
-  color: var(--text-1);
+  color: var(--title);
 }
 
 .scope[data-active="true"] {
-  border-bottom-color: var(--accent-rose);
-  color: var(--text-0);
-  font-weight: 600;
+  border-bottom-color: var(--red);
+  color: var(--title);
+  font-weight: 700;
 }
 
 .scopeCount {
-  margin-left: 5px;
-  font-family: var(--font-mono);
+  margin-left: 6px;
+  color: var(--text-2);
+  font-family: var(--font-num);
   font-size: var(--text-size-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
+  font-weight: 800;
 }
 
-.scope[data-active="true"] .scopeCount {
+/* 「更多」：时间轴下方居中，一次补一批更早的新闻 */
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.moreButton {
+  padding: 11px 28px;
+  border: 1px solid var(--navy);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--title);
+  font-size: var(--text-size-base);
+  font-weight: 700;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.moreButton:hover {
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.moreButton:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-press);
+}
+
+.moreLeft {
   color: var(--text-2);
+  font-size: var(--text-size-xs);
+}
+
+:root[data-theme="dark"] .moreButton,
+:root[data-theme="dark"] .tab[data-active="true"] {
+  border-color: var(--navy-label);
+}
+
+@media (max-width: 640px) {
+  /* 分类在手机上排成一行横向滚动，和品牌栏一样，不占三四行 */
+  .tabs {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab {
+    flex-shrink: 0;
+  }
+  .search {
+    width: 100%;
+    min-width: 0;
+  }
+  .moreButton {
+    width: 100%;
+  }
 }

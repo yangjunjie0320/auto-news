@@ -31,7 +31,7 @@ export default function NewsCard({ item, showTime = true }: Props) {
 
       {/* 元信息下沉：来源和分类是读过标题之后才需要的，不该抢在前面 */}
       <div className={styles.meta}>
-        <span className={styles.label}>{item.label}</span>
+        <span className="tag">{item.label}</span>
         <span className={styles.source}>{item.sourceSite}</span>
         {showTime && (
           <time className={styles.time} dateTime={item.publishedAt}>

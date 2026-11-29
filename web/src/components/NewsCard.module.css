@@ -1,34 +1,47 @@
+/* 一条新闻：标题、要点、元信息。容器（时间轴卡片 / 日报卡片）负责分隔，这里不画框。 */
 .card {
   min-width: 0;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
-  transition: var(--theme-transition);
 }
 
-.card[data-accent="cyan"] {
-  --card-accent: var(--accent-cyan);
-  --card-accent-fg: var(--accent-cyan-fg);
-}
-.card[data-accent="emerald"] {
-  --card-accent: var(--accent-emerald);
-  --card-accent-fg: var(--accent-emerald-fg);
-}
-.card[data-accent="rose"] {
-  --card-accent: var(--accent-rose);
-  --card-accent-fg: var(--accent-rose-fg);
-}
-.card[data-accent="amber"] {
-  --card-accent: var(--accent-amber);
-  --card-accent-fg: var(--accent-amber-fg);
+.title {
+  margin-bottom: var(--space-2);
+  color: var(--text-0);
+  font-size: var(--text-size-md);
+  font-weight: 700;
+  line-height: 1.45;
 }
 
-/* 不做位移和阴影加深：每张卡片都有 hover 动效是通用默认。
-   只让描边亮一档，够用来表示「这块是可交互的」。 */
-.card:hover {
-  border-color: var(--border-strong);
+.title a:hover {
+  color: var(--title);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 72ch;
+}
+
+.point {
+  position: relative;
+  padding-left: 14px;
+  color: var(--text-1);
+  font-size: var(--text-size-base);
+  line-height: 1.6;
+}
+
+.point::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border-strong);
 }
 
 .meta {
@@ -37,83 +50,6 @@
   flex-wrap: wrap;
   gap: 4px var(--space-3);
   margin-top: var(--space-3);
-  font-size: var(--text-size-xs);
   color: var(--text-2);
-}
-
-.time,
-.source {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-2);
-}
-
-/* 分类用色点 + 文字，不用胶囊底色：一屏十几张卡片时色块会连成一片 */
-.label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--card-accent-fg);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.label::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--card-accent);
-}
-
-.title {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-size-md);
-  font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: -0.005em;
-  color: var(--text-0);
-}
-
-.title a {
-  transition: color var(--dur-fast) ease;
-}
-
-.title a:hover {
-  color: var(--card-accent-fg);
-}
-
-.points {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.point {
-  position: relative;
-  padding-left: 14px;
-  color: var(--text-soft-strong);
-  font-size: var(--text-size-base);
-  line-height: 1.6;
-}
-
-.point::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.68em;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--text-2);
-  opacity: 0.6;
-}
-
-@media (max-width: 640px) {
-  .card {
-    padding: 14px 16px;
-  }
-  .title {
-    font-size: 0.9375rem;
-  }
+  font-size: var(--text-size-sm);
 }

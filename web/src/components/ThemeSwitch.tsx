@@ -15,9 +15,9 @@ const OPTIONS: { value: Pref; label: string }[] = [
 function apply(pref: Pref) {
   const actual =
     pref === "system"
-      ? window.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light"
-        : "dark"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
       : pref;
   document.documentElement.setAttribute("data-theme", actual);
 }
@@ -40,7 +40,7 @@ export default function ThemeSwitch() {
   // 只有跟随系统时才需要响应系统主题变化
   useEffect(() => {
     if (pref !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => apply("system");
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
