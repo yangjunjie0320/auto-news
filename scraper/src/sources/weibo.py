@@ -93,13 +93,12 @@ class WeiboPoolSource:
             except WeiboClientError as exc:
                 # 单个账号失败不该让整个源失败：34 个账号里挂一两个是常态
                 failed += 1
-                logger.warning("weibo timeline failed: name=%s uid=%s %s",
-                               account.name, account.uid, exc)
+                logger.warning(
+                    "weibo timeline failed: name=%s uid=%s %s", account.name, account.uid, exc
+                )
                 continue
             for hit in hits:
-                posts.append(
-                    hit_to_post(hit, uid=self.key, screen_name=f"微博·{account.name}")
-                )
+                posts.append(hit_to_post(hit, uid=self.key, screen_name=f"微博·{account.name}"))
 
         if failed == len(accounts):
             raise FetchError(f"账号池全部抓取失败（{failed} 个）")

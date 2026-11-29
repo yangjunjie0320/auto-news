@@ -36,9 +36,7 @@ def test_parse_result_promo_and_headline():
     assert r.promo is False and r.headline == ""
     r = parse_result('{"label": "行业观察", "china": true, "headline": "' + "长" * 50 + '"}')
     assert len(r.headline) == 30
-    legacy = parse_result(
-        '{"label": "行业观察", "china": true, "summary": "  这是  旧摘要。  "}'
-    )
+    legacy = parse_result('{"label": "行业观察", "china": true, "summary": "  这是  旧摘要。  "}')
     assert legacy.summary == "- 这是 旧摘要。"
     r = parse_result('{"label": "汽车无关", "china": false}')
     assert r.label == "汽车无关" and r.china is False
@@ -52,9 +50,7 @@ def test_parse_result_falls_back():
     assert parse_result('{"label": "广告"}').china is True
     assert parse_result('{"label": "产品发布", "china": true, "summary": 3}').summary == ""
     long_summary = parse_result(
-        '{"label": "产品发布", "china": true, "summary": "'
-        + "长" * 300
-        + '"}'
+        '{"label": "产品发布", "china": true, "summary": "' + "长" * 300 + '"}'
     ).summary
     assert long_summary.startswith("- ")
     assert len(long_summary) <= SUMMARY_MAX_CHARS
@@ -71,9 +67,7 @@ def test_summary_points_are_cleaned_deduplicated_and_limited():
         ]
     )
     assert summary == (
-        "- 长城H10正式开启预售\n"
-        "- 新车公布了动力和续航信息\n"
-        "- 新车计划于今年三季度交付"
+        "- 长城H10正式开启预售\n- 新车公布了动力和续航信息\n- 新车计划于今年三季度交付"
     )
 
 

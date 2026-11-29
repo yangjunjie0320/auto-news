@@ -176,9 +176,7 @@ def _clean(text: object, limit: int) -> str:
     return fix_money_units(cleaned)
 
 
-def parse_translation(
-    data: dict, expected_points: int
-) -> tuple[str, str, list[str]] | None:
+def parse_translation(data: dict, expected_points: int) -> tuple[str, str, list[str]] | None:
     """校验 LLM 输出。条数不符直接整批作废，不做部分接受。
 
     figure 是软字段：不合格只置空，不影响标题和要点——它只是个展示锚点，
@@ -200,9 +198,7 @@ def parse_translation(
 def points_from_summary(summary: str) -> list[str]:
     """digest 的 summary 是「- 要点」多行字符串，拆回列表。"""
     return [
-        line.lstrip("- ").strip()
-        for line in summary.splitlines()
-        if line.strip().startswith("-")
+        line.lstrip("- ").strip() for line in summary.splitlines() if line.strip().startswith("-")
     ]
 
 

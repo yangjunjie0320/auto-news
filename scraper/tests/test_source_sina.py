@@ -7,9 +7,7 @@ import pytest
 
 from src.sources.sina import SinaItem, parse_list
 
-FIXTURE = (
-    Path(__file__).parent / "fixtures" / "sources" / "sina_newcar.html"
-)
+FIXTURE = Path(__file__).parent / "fixtures" / "sources" / "sina_newcar.html"
 
 
 @pytest.fixture

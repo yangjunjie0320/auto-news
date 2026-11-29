@@ -38,9 +38,7 @@ def test_parse_news_list_accepts_relative_article_url() -> None:
     </div></div></div>
     """
     items = parse_list(html)
-    assert items[0].url == (
-        "https://auto.sina.com.cn/news/detail-iniiccuy4162542.shtml"
-    )
+    assert items[0].url == ("https://auto.sina.com.cn/news/detail-iniiccuy4162542.shtml")
 
 
 def test_parse_news_detail_full_text_and_time() -> None:

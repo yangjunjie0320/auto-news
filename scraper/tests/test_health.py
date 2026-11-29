@@ -30,5 +30,3 @@ def test_read_only_health_never_creates_file(tmp_path):
     store.mark_starting(34)
 
     assert not path.exists()
-
-

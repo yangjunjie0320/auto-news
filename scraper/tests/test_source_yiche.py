@@ -61,9 +61,7 @@ def test_first_item_expected_values(list_html: str) -> None:
     items = parse_list(list_html)
     first = items[0]
     assert first.article_id == "01111564362"
-    assert first.url == (
-        "https://news.yiche.com/duochedaogou/20260718/01111564362.html"
-    )
+    assert first.url == ("https://news.yiche.com/duochedaogou/20260718/01111564362.html")
     assert first.image_url.startswith("https://")
 
 
@@ -110,6 +108,7 @@ def test_parse_mirror_div_text_and_mirror_url() -> None:
     """
     detail = parse_detail(html)
     assert "镜像正文第一段" in detail.text and "镜像正文第二段" in detail.text
-    assert _mirror_url(
-        "https://news.yiche.com/xinchexiaoxi/20260717/20111562275.html?x=1"
-    ) == "https://www.autoreport.cn/xinchexiaoxi/20260717/20111562275.html"
+    assert (
+        _mirror_url("https://news.yiche.com/xinchexiaoxi/20260717/20111562275.html?x=1")
+        == "https://www.autoreport.cn/xinchexiaoxi/20260717/20111562275.html"
+    )

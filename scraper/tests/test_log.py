@@ -12,20 +12,17 @@ def test_console_log_can_be_disabled_and_reenabled(tmp_path):
     try:
         app_log.setup(log_dir=str(tmp_path), console_log=False)
         assert not [
-            h
-            for h in root.handlers
-            if getattr(h, app_log._HANDLER_MARKER, None) == "console"
+            h for h in root.handlers if getattr(h, app_log._HANDLER_MARKER, None) == "console"
         ]
         assert (tmp_path / "auto-news-monitor.log").exists()
 
         app_log.setup(log_dir=str(tmp_path), console_log=True)
-        assert len(
-            [
-                h
-                for h in root.handlers
-                if getattr(h, app_log._HANDLER_MARKER, None) == "console"
-            ]
-        ) == 1
+        assert (
+            len(
+                [h for h in root.handlers if getattr(h, app_log._HANDLER_MARKER, None) == "console"]
+            )
+            == 1
+        )
     finally:
         for handler in root.handlers[:]:
             root.removeHandler(handler)

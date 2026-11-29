@@ -16,9 +16,7 @@ def _ok(content: str) -> httpx.Response:
 
 
 async def _call(client: httpx.AsyncClient) -> dict | None:
-    return await chat_json(
-        _settings(), client, "system", "user", max_tokens=100, timeout=5.0
-    )
+    return await chat_json(_settings(), client, "system", "user", max_tokens=100, timeout=5.0)
 
 
 async def test_chat_json_success(respx_mock):

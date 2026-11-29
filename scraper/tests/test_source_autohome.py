@@ -66,9 +66,7 @@ def test_mid_stable_from_article_id() -> None:
         date_text="2026-07-01",
         image_url="",
     )
-    post = _build_post(
-        "autohome-newbrand", "汽车之家·上市新车", item, ArticleDetail()
-    )
+    post = _build_post("autohome-newbrand", "汽车之家·上市新车", item, ArticleDetail())
     assert post.mid == "autohome-1315705"
     assert post.uid == "autohome-newbrand"
     assert post.screen_name == "汽车之家·上市新车"
@@ -95,9 +93,7 @@ def test_image_urls_use_data_src_not_blank() -> None:
 def test_created_at_is_datetime() -> None:
     items = parse_list(_HTML)
     it = items[0]
-    post = _build_post(
-        "autohome-newbrand", "汽车之家·上市新车", it, ArticleDetail()
-    )
+    post = _build_post("autohome-newbrand", "汽车之家·上市新车", it, ArticleDetail())
     assert isinstance(post.created_at, dt.datetime)
     # base 约定返回 tz-aware UTC
     assert post.created_at.tzinfo is not None

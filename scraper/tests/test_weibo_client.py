@@ -90,7 +90,10 @@ def test_parse_hit_extracts_pics_preferring_large() -> None:
         {},
         _mblog(
             pics=[
-                {"url": "https://p.sinaimg.cn/thumb/a.jpg", "large": {"url": "https://p.sinaimg.cn/large/a.jpg"}},
+                {
+                    "url": "https://p.sinaimg.cn/thumb/a.jpg",
+                    "large": {"url": "https://p.sinaimg.cn/large/a.jpg"},
+                },
                 {"url": "https://p.sinaimg.cn/thumb/b.jpg", "large": "not a dict"},
                 {"url": ""},
                 "not a dict",
@@ -187,9 +190,7 @@ async def test_fetch_full_text_replaces_truncated_body() -> None:
     async with httpx.AsyncClient(transport=transport) as client:
         weibo = WeiboClient(Settings(), client)
         await weibo.ensure_cookie()
-        hit = parse_hit(
-            {}, _mblog(isLongText=True, pics=[{"url": "https://p.sinaimg.cn/a.jpg"}])
-        )
+        hit = parse_hit({}, _mblog(isLongText=True, pics=[{"url": "https://p.sinaimg.cn/a.jpg"}]))
         assert hit is not None and hit.text_truncated
         full = await weibo.fetch_full_text(hit)
     assert full.text == "完整\n正文"
