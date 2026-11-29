@@ -1,3 +1,4 @@
+import Cover from "@/components/Cover";
 import Money from "@/components/Money";
 import { formatDateLabel } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
@@ -36,6 +37,18 @@ export default function Ranking({ lang }: { lang: Lang }) {
                 <span>{formatDateLabel(item.date, lang)}</span>
               </div>
             </div>
+            {item.image && (
+              <a
+                className={styles.thumb}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={-1}
+                aria-hidden="true"
+              >
+                <Cover src={item.image} width={400} />
+              </a>
+            )}
           </li>
         ))}
       </ol>

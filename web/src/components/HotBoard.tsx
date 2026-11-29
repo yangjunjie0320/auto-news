@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dict, localePath, type Lang } from "@/lib/i18n";
 import type { NewsItem } from "@/lib/news";
+import Cover from "./Cover";
 import Money from "./Money";
 import styles from "./HotBoard.module.css";
 
@@ -25,6 +26,24 @@ export default function HotBoard({
   return (
     <section className={styles.board} aria-label={t.topStories}>
       <article className={`card ${styles.lead}`} data-variant="dark">
+        {lead.image && (
+          <a
+            className={styles.leadCoverLink}
+            href={lead.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={-1}
+            aria-hidden="true"
+          >
+            {/* 首屏大图，不懒加载；易车图请求 800 宽 */}
+            <Cover
+              src={lead.image}
+              width={800}
+              eager
+              className={styles.leadCover}
+            />
+          </a>
+        )}
         <p className={styles.leadMeta}>
           {t.leadMeta(lead.label, lead.sourceSite)}
         </p>

@@ -280,6 +280,32 @@ def _pick_english(row: dict, translations: dict) -> tuple[str, list[str]] | None
     )
 
 
+# 易车图床的尺寸段：/appimage-800-w0/，宽度可以随意改，前端按显示尺寸换（见 lib/cover.ts）
+_BITAUTO_SIZE = re.compile(r"/appimage-\d+-w\d+/")
+
+
+def cover_image(row: dict) -> str:
+    """取一张封面图地址，没有就返回空串。
+
+    网站直接引用来源图床（不下载进仓库：既不让仓库膨胀，也不转存版权图片）。
+    实测易车、新浪、汽车之家图床都不校验 Referer，前端仍用 no-referrer 请求，防止以后加防盗链。
+    微博条目不取图：多是截图或人像。
+    """
+    if row.get("kind", "web") == "weibo":
+        return ""
+    for raw in row.get("image_urls") or []:
+        url = (raw or "").strip()
+        if url.startswith("//"):
+            url = "https:" + url
+        elif url.startswith("http://"):
+            url = "https://" + url[len("http://") :]
+        if not url.startswith("https://"):
+            continue
+        # 统一存 800 宽，列表里再换成小图
+        return _BITAUTO_SIZE.sub("/appimage-800-w0/", url)
+    return ""
+
+
 def transform(row: dict, translations: dict) -> dict:
     created = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
     local = created.astimezone(CST)
@@ -325,6 +351,7 @@ def transform(row: dict, translations: dict) -> dict:
         "source": source_en,
         "sourceSite": site_en,
         "url": row["url"],
+        "image": cover_image(row),
         "publishedAt": created.isoformat().replace("+00:00", "Z"),
         "date": local.strftime("%Y-%m-%d"),
         "time": local.strftime("%H:%M"),

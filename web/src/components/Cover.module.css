@@ -1,0 +1,14 @@
+/* 规范：截图、封面用 radius-media 10px；图没加载出来时露出浅底色，不留白洞 */
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--radius-media);
+  background: var(--surface-2);
+}
+
+/* 加载失败：不显示裂图。外层容器各自用 :has(img[data-failed]) 收起占位 */
+.cover[data-failed] {
+  display: none;
+}

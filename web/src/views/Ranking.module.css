@@ -54,6 +54,11 @@
   flex: 1;
 }
 
+.thumb {
+  flex-shrink: 0;
+  width: 132px;
+}
+
 .title {
   display: block;
   margin-bottom: 8px;
@@ -89,9 +94,16 @@
   .row {
     gap: var(--space-3);
   }
+  .thumb {
+    width: 84px;
+  }
   .rank {
     width: 30px;
     height: 30px;
     font-size: var(--text-size-sm);
   }
+}
+
+.thumb:has(img[data-failed]) {
+  display: none;
 }

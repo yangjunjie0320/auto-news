@@ -12,6 +12,17 @@
 }
 
 /* 深蓝卡里：标签 navy-label，标题白色，正文 navy-body（规范 Card dark） */
+/* 头条封面压在卡片顶部，2:1 控制高度，不把标题挤出首屏 */
+.leadCoverLink {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+
+.leadCover {
+  aspect-ratio: 2 / 1;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .leadMeta {
   margin-bottom: var(--space-3);
   color: var(--navy-label);
@@ -162,4 +173,8 @@
 /* balance 会在中文词中间断行（「12月上 / 市」），中文改用 pretty */
 :global([lang="zh-Hans"]) .leadTitle {
   text-wrap: pretty;
+}
+
+.leadCoverLink:has(img[data-failed]) {
+  display: none;
 }

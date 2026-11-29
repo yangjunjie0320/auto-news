@@ -3,6 +3,27 @@
   min-width: 0;
 }
 
+/* 有封面时左文右图 */
+.card[data-cover] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.text {
+  min-width: 0;
+}
+
+.coverLink {
+  display: block;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.coverLink:hover {
+  opacity: 0.88;
+}
+
 .title {
   margin-bottom: var(--space-2);
   color: var(--text-0);
@@ -52,4 +73,20 @@
   margin-top: var(--space-3);
   color: var(--text-2);
   font-size: var(--text-size-sm);
+}
+
+@media (max-width: 640px) {
+  .card[data-cover] {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: var(--space-3);
+  }
+}
+
+/* 封面加载失败时退回单栏，不留 200px 空列 */
+.card[data-cover]:has(img[data-failed]) {
+  display: block;
+}
+
+.coverLink:has(img[data-failed]) {
+  display: none;
 }

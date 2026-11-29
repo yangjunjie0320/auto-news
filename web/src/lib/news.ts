@@ -29,6 +29,8 @@ export interface NewsItem {
   source: string;
   sourceSite: string;
   url: string;
+  /** 封面图（来源图床的直链），没有时为空串。易车的地址可换尺寸，见 lib/cover.ts */
+  image: string;
   publishedAt: string;
   date: string;
   time: string;
