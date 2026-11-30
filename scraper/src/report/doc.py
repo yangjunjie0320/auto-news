@@ -28,7 +28,8 @@ from lark_oapi.api.docx.v1 import (
 )
 from lark_oapi.api.drive.v2 import PatchPermissionPublicRequest, PermissionPublic
 
-from .build import Report
+from .build import Report, ReportItem
+from .weibo import english_author
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,28 @@ def _line(kind: str, *runs: tuple[str, str | None], grey: bool = False) -> DocLi
     return DocLine(kind=kind, runs=list(runs), grey=grey)
 
 
+def _quote_lines(item: ReportItem, zh: bool) -> list[DocLine]:
+    """条目下的博主观点。英文版只放有译文的观点，中文博主名退回泛称，不出现汉字。"""
+    lines = []
+    for quote in item.quotes:
+        if zh:
+            lines.append(
+                _line(
+                    "bullet", (f"@{quote.author}", quote.url or None), (f"：{quote.text_zh}", None)
+                )
+            )
+            continue
+        if not quote.text_en:
+            continue
+        author = english_author(quote.author)
+        name = f"@{author}" if author else "A Weibo blogger"
+        lines.append(_line("bullet", (name, quote.url or None), (f": {quote.text_en}", None)))
+    if lines:
+        heading = "博主观点" if zh else "From Weibo"
+        lines.insert(0, _line("text", (heading, None), grey=True))
+    return lines
+
+
 def doc_title(report: Report, lang: Lang) -> str:
     day = report.day
     if lang == "zh":
@@ -74,6 +97,8 @@ def doc_outline(report: Report, lang: Lang, *, site_url: str = "") -> list[DocLi
     sites = report.sites_zh if zh else list(dict.fromkeys(i.site_en for i in items))
     if zh:
         meta = f"共 {len(items)} 条 · 来源 {len(sites)} 个（{'、'.join(sites)}）"
+        if report.quote_count:
+            meta += f" · 博主观点 {report.quote_count} 条"
     else:
         n, m = len(items), len(sites)
         meta = (
@@ -100,6 +125,7 @@ def doc_outline(report: Report, lang: Lang, *, site_url: str = "") -> list[DocLi
             points = item.points_zh if zh else item.points_en
             lines.append(_line("h3", (title, item.url or None)))
             lines.extend(_line("bullet", (p, None)) for p in points if p)
+            lines.extend(_quote_lines(item, zh))
             site = item.site_zh if zh else item.site_en
             lines.append(
                 _line("text", (f"{item.time} · ", None), (site, item.url or None), grey=True)

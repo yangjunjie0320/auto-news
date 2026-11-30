@@ -91,6 +91,8 @@ class Settings(BaseSettings):
     # 含模型的内部推理：推理与正文共享 max_tokens，3000 实测会被推理吃光（finish_reason=length）。
     # 只是上限，按实际生成计费
     report_intro_max_tokens: int = Field(default=8000, gt=0)
+    # 博主微博匹配一批 40 条，输出含每条的概括；同样含推理，给足上限
+    report_weibo_max_tokens: int = Field(default=8000, gt=0)
     report_llm_timeout: float = Field(default=60.0, gt=0)
 
     log_level: str = "INFO"

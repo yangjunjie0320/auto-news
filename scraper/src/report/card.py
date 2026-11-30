@@ -33,6 +33,8 @@ def build_report_card(report: Report, zh_url: str, en_url: str) -> dict:
 
     english = len(report.english_items)
     stats = f"共 {report.count} 条，{english} 条有英文版"
+    if report.quote_count:
+        stats += f"，博主观点 {report.quote_count} 条"
     elements.append({"tag": "markdown", "content": f"<font color='grey'>{stats}</font>"})
     return {"schema": "2.0", "header": _header(report), "body": {"elements": elements}}
 

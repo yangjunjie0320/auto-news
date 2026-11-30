@@ -23,6 +23,7 @@ from .build import Report, build_sections, fallback_highlights
 from .card import build_quiet_card, build_report_card
 from .doc import Lang, doc_outline, doc_title, outline_to_markdown, publish_doc
 from .intro import write_highlights
+from .weibo import attach_pool_quotes, posts_from_records
 
 logger = logging.getLogger(__name__)
 
@@ -151,6 +152,8 @@ async def build_report(
         return report
     highlights = None
     if http_client is not None:
+        # 先挂博主观点：新事件也是条目，看点要能选到它
+        await attach_pool_quotes(report, posts_from_records(records), settings, http_client)
         highlights = await write_highlights(report, settings, http_client)
     if highlights is None:
         logger.info("report highlights fall back to section leads")

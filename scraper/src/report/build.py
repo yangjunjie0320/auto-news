@@ -27,6 +27,16 @@ SITE_EN = {"易车": "Yiche", "新浪汽车": "Sina Auto", "汽车之家": "Auto
 
 
 @dataclass
+class Quote:
+    """挂在条目下的一条博主观点（来自 pool.yaml 账号池的微博）。"""
+
+    author: str  # 博主名，不带 @
+    url: str
+    text_zh: str  # 观点概括，不是原文
+    text_en: str = ""
+
+
+@dataclass
 class ReportItem:
     mid: str
     url: str
@@ -37,6 +47,7 @@ class ReportItem:
     points_zh: list[str]
     title_en: str
     points_en: list[str]
+    quotes: list[Quote] = field(default_factory=list)
 
     @property
     def has_english(self) -> bool:
@@ -73,6 +84,10 @@ class Report:
     def english_items(self) -> list[ReportItem]:
         return [item for item in self.items if item.has_english]
 
+    @property
+    def quote_count(self) -> int:
+        return sum(len(item.quotes) for item in self.items)
+
 
 def _site_of(source: str) -> str:
     """「易车·易车原创」→「易车」；微博来源「微博·博主名」→「微博」。"""
@@ -95,10 +110,16 @@ def to_item(record: DigestRecord) -> ReportItem:
 
 
 def build_sections(records: list[DigestRecord]) -> list[Section]:
-    """按固定版面顺序分组，组内按时间倒序（最新的在上）。空版面不出现。"""
+    """按固定版面顺序分组，组内按时间倒序（最新的在上）。空版面不出现。
+
+    digest 里 kind=weibo 的记录不进日报：博主微博由 report/weibo.py 在日报生成时
+    单独抓取，挂到相关新闻下当「博主观点」，不当普通条目。
+    """
     known = {zh for zh, _ in SECTIONS}
     buckets: dict[str, list[DigestRecord]] = {}
     for record in records:
+        if record.kind == "weibo":
+            continue
         key = record.label if record.label in known else OTHER_SECTION[0]
         buckets.setdefault(key, []).append(record)
 
@@ -110,6 +131,22 @@ def build_sections(records: list[DigestRecord]) -> list[Section]:
         rows.sort(key=lambda r: r.created_at, reverse=True)
         sections.append(Section(zh, en, [to_item(r) for r in rows]))
     return sections
+
+
+def insert_item(report: Report, label: str, item: ReportItem) -> None:
+    """把一条条目放进对应版面（版面不存在就按固定顺序新建），放在版面末尾。"""
+    order = [*SECTIONS, OTHER_SECTION]
+    names = [zh for zh, _ in order]
+    if label not in names:
+        label = OTHER_SECTION[0]
+    for section in report.sections:
+        if section.name_zh == label:
+            section.items.append(item)
+            return
+    rank = names.index(label)
+    section = Section(label, order[rank][1], [item])
+    position = sum(1 for s in report.sections if names.index(s.name_zh) < rank)
+    report.sections.insert(position, section)
 
 
 def fallback_highlights(report: Report, limit: int = 3) -> tuple[list[str], list[str]]:
