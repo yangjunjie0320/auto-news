@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     feishu_app_id: str = ""
     feishu_app_secret: str = ""
     report_chat_id: str = ""
+    # 另发一张「文档链接」卡片到这个群（对应旧仓库的 digest_doc_chat_id）；空 = 不发
+    report_doc_chat_id: str = ""
     report_send_time: str = Field(default="22:00", pattern=r"^\d{1,2}:\d{2}$")
     report_state_file: str = "state/report.json"
     report_doc_folder_token: str = ""  # 空 = 应用自己的云空间根目录

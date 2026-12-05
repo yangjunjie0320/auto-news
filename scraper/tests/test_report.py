@@ -157,6 +157,8 @@ class FakePublisher:
         self.cards: list[dict] = []
         self.fail_docs = set(fail_docs)
         self.card_ok = card_ok
+        self.doc_cards: list[tuple[str, dict]] = []
+        self.doc_card_ok = True
 
     async def publish_doc(self, title, outline):
         if title in self.fail_docs:
@@ -164,7 +166,10 @@ class FakePublisher:
         self.docs.append(title)
         return f"https://doc/{len(self.docs)}"
 
-    async def send_card(self, card):
+    async def send_card(self, card, chat_id=""):
+        if chat_id:
+            self.doc_cards.append((chat_id, card))
+            return self.doc_card_ok
         self.cards.append(card)
         return self.card_ok
 
@@ -225,3 +230,39 @@ async def test_dry_run_state_is_not_written(tmp_path):
     state = ReportState(settings.report_state_file, read_only=True)
     await run_report(DAY, settings, None, FakePublisher(), state)
     assert not (tmp_path / "report.json").exists()
+
+
+async def test_doc_link_card_goes_to_doc_chat_once(tmp_path):
+    settings = _setup(tmp_path, [_rec("a", "产品发布"), _rec("b", "市场数据")])
+    settings.report_doc_chat_id = "oc_doc"
+    pub = FakePublisher()
+    await run_report(DAY, settings, None, pub, ReportState(settings.report_state_file))
+    await run_report(DAY, settings, None, pub, ReportState(settings.report_state_file))
+    assert len(pub.cards) == 1
+    assert len(pub.doc_cards) == 1
+    chat_id, card = pub.doc_cards[0]
+    text = json.dumps(card, ensure_ascii=False)
+    assert chat_id == "oc_doc"
+    assert "11月29日 汽车资讯日报" in text
+    assert "https://doc/1" in text and "共 2 条" in text
+
+
+async def test_doc_link_card_failure_retried_without_resending_main_card(tmp_path):
+    settings = _setup(tmp_path, [_rec("a", "产品发布")])
+    settings.report_doc_chat_id = "oc_doc"
+    pub = FakePublisher()
+    pub.doc_card_ok = False
+    await run_report(DAY, settings, None, pub, ReportState(settings.report_state_file))
+    assert len(pub.cards) == 1 and len(pub.doc_cards) == 1
+
+    pub2 = FakePublisher()
+    await run_report(DAY, settings, None, pub2, ReportState(settings.report_state_file))
+    assert pub2.cards == [] and pub2.docs == []
+    assert len(pub2.doc_cards) == 1
+
+
+async def test_no_doc_chat_sends_no_doc_card(tmp_path):
+    settings = _setup(tmp_path, [_rec("a", "产品发布")])
+    pub = FakePublisher()
+    await run_report(DAY, settings, None, pub, ReportState(settings.report_state_file))
+    assert pub.doc_cards == []

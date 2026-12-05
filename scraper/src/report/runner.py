@@ -20,7 +20,7 @@ from ..archive import CN_TZ, DigestStore
 from ..atomic_json import atomic_write_json, load_json_object
 from ..config import Settings
 from .build import Report, build_sections, fallback_highlights
-from .card import build_quiet_card, build_report_card
+from .card import build_doc_link_card, build_quiet_card, build_report_card
 from .doc import Lang, doc_outline, doc_title, outline_to_markdown, publish_doc
 from .intro import write_highlights
 from .weibo import attach_pool_quotes, posts_from_records
@@ -36,7 +36,7 @@ _SEND_ATTEMPTS = 3
 
 class Publisher(Protocol):
     async def publish_doc(self, title: str, outline: list) -> str | None: ...
-    async def send_card(self, card: dict) -> bool: ...
+    async def send_card(self, card: dict, chat_id: str = "") -> bool: ...
 
 
 class FeishuPublisher:
@@ -74,7 +74,8 @@ class FeishuPublisher:
             logger.exception("report doc publish failed: %s", title)
             return None
 
-    async def send_card(self, card: dict) -> bool:
+    async def send_card(self, card: dict, chat_id: str = "") -> bool:
+        """发到 chat_id；空则发到 report_chat_id。"""
         from lark_oapi.api.im.v1 import CreateMessageRequest, CreateMessageRequestBody
 
         request = (
@@ -82,7 +83,7 @@ class FeishuPublisher:
             .receive_id_type("chat_id")
             .request_body(
                 CreateMessageRequestBody.builder()
-                .receive_id(self._settings.report_chat_id)
+                .receive_id(chat_id or self._settings.report_chat_id)
                 .msg_type("interactive")
                 .content(json.dumps(card, ensure_ascii=False))
                 .build()
@@ -98,8 +99,9 @@ class FeishuPublisher:
                 if response.success():
                     return True
                 logger.warning(
-                    "report card send failed (attempt %d): code=%s msg=%s",
+                    "report card send failed (attempt %d): chat=%s code=%s msg=%s",
                     attempt,
+                    chat_id or self._settings.report_chat_id,
                     response.code,
                     response.msg,
                 )
@@ -117,13 +119,16 @@ class DryRunPublisher:
         print(outline_to_markdown(title, outline))
         return f"https://example.invalid/dry-run/{title}"
 
-    async def send_card(self, card: dict) -> bool:
+    async def send_card(self, card: dict, chat_id: str = "") -> bool:
+        if chat_id:
+            print(f"--- card to {chat_id} ---")
         print(json.dumps(card, ensure_ascii=False, indent=1))
         return True
 
 
 class ReportState:
-    """{"days": {"2026-11-29": {"zh_url": "...", "en_url": "...", "card_sent": true}}}"""
+    """{"days": {"2026-11-29": {"zh_url": "...", "en_url": "...", "card_sent": true,
+    "count": 8, "doc_card_sent": true}}}"""
 
     def __init__(self, path: str | Path, *, read_only: bool = False) -> None:
         self._path = Path(path)
@@ -171,6 +176,8 @@ async def run_report(
 ) -> Report:
     entry = state.get(day)
     if entry.get("card_sent"):
+        # 主卡片已发，只可能还差文档链接卡片：用已存的链接补发，不重建日报
+        await _send_doc_link_card(day, settings, publisher, state, entry)
         logger.info("report for %s already sent, skipping", day)
         return Report(day=day, sections=[])
 
@@ -196,7 +203,9 @@ async def run_report(
     card = build_report_card(report, entry.get("zh_url", ""), entry.get("en_url", ""))
     if await publisher.send_card(card):
         entry["card_sent"] = True
+        entry["count"] = report.count
         state.save()
+        await _send_doc_link_card(day, settings, publisher, state, entry)
         logger.info(
             "report card delivered via %s: day=%s items=%d english=%d",
             type(publisher).__name__,
@@ -207,6 +216,24 @@ async def run_report(
     else:
         logger.error("report card send failed: day=%s, will retry on next run", day)
     return report
+
+
+async def _send_doc_link_card(
+    day: dt.date, settings: Settings, publisher: Publisher, state: ReportState, entry: dict
+) -> None:
+    """文档链接卡片单独发到 report_doc_chat_id。失败不影响主卡片，下次运行补发。"""
+    chat_id = settings.report_doc_chat_id.strip()
+    if not chat_id or entry.get("doc_card_sent") or not entry.get("zh_url"):
+        return
+    card = build_doc_link_card(
+        day, entry["zh_url"], entry.get("en_url", ""), int(entry.get("count", 0))
+    )
+    if await publisher.send_card(card, chat_id=chat_id):
+        entry["doc_card_sent"] = True
+        state.save()
+        logger.info("report doc card sent to %s", chat_id)
+    else:
+        logger.error("report doc card send failed: chat=%s", chat_id)
 
 
 def next_run(now: dt.datetime, send_time: str) -> dt.datetime:

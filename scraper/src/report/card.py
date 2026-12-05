@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 from .build import Report
 
 _MAX_HIGHLIGHTS = 5
@@ -37,6 +39,24 @@ def build_report_card(report: Report, zh_url: str, en_url: str) -> dict:
         stats += f"，博主观点 {report.quote_count} 条"
     elements.append({"tag": "markdown", "content": f"<font color='grey'>{stats}</font>"})
     return {"schema": "2.0", "header": _header(report), "body": {"elements": elements}}
+
+
+def build_doc_link_card(day: dt.date, zh_url: str, en_url: str, count: int) -> dict:
+    """单独发到发布群的文档链接卡片，格式沿用旧仓库 auto-news-monitor 的 build_doc_link_card。"""
+    links = f"[查看完整日报文档]({zh_url})"
+    if en_url:
+        links += f" · [English edition]({en_url})"
+    title = f"{day.month:02d}月{day.day:02d}日 汽车资讯日报"
+    return {
+        "schema": "2.0",
+        "header": {"title": {"tag": "plain_text", "content": title}, "template": "carmine"},
+        "body": {
+            "elements": [
+                {"tag": "markdown", "content": links},
+                {"tag": "markdown", "content": f"<font color='grey'>共 {count} 条</font>"},
+            ]
+        },
+    }
 
 
 def build_quiet_card(report: Report) -> dict:
