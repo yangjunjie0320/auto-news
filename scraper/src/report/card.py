@@ -47,15 +47,14 @@ def build_doc_link_card(day: dt.date, zh_url: str, en_url: str, count: int) -> d
     if en_url:
         links += f" · [English edition]({en_url})"
     title = f"{day.month:02d}月{day.day:02d}日 汽车资讯日报"
+    elements = [{"tag": "markdown", "content": links}]
+    # 条数缺失（旧版 state 没存 count）时不写，避免显示「共 0 条」
+    if count > 0:
+        elements.append({"tag": "markdown", "content": f"<font color='grey'>共 {count} 条</font>"})
     return {
         "schema": "2.0",
         "header": {"title": {"tag": "plain_text", "content": title}, "template": "carmine"},
-        "body": {
-            "elements": [
-                {"tag": "markdown", "content": links},
-                {"tag": "markdown", "content": f"<font color='grey'>共 {count} 条</font>"},
-            ]
-        },
+        "body": {"elements": elements},
     }
 
 

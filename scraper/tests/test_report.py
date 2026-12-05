@@ -266,3 +266,10 @@ async def test_no_doc_chat_sends_no_doc_card(tmp_path):
     pub = FakePublisher()
     await run_report(DAY, settings, None, pub, ReportState(settings.report_state_file))
     assert pub.doc_cards == []
+
+
+def test_doc_link_card_omits_missing_count():
+    from src.report.card import build_doc_link_card
+
+    text = json.dumps(build_doc_link_card(DAY, "https://zh", "", 0), ensure_ascii=False)
+    assert "共" not in text and "English" not in text
