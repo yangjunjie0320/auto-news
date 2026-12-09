@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import logging
+import math
 import random
 import time
 from typing import Any, Protocol
@@ -186,6 +187,20 @@ class Monitor:
         )
         return False
 
+    def _cycle_cap(self, fetcher: SourceFetcher) -> int:
+        """这个源本轮最多处理多少条新条目。
+
+        max_new_pushes_per_cycle 是按「每个轮询周期」定的防刷屏上限。隔多个周期才抓一次的源
+        （微博每天一次）一次就攒了多个周期的新内容，额度按周期数放大；否则一天两三百条新微博
+        只留最新 25 条，其余直接标记已读，永远进不了 digest。
+        """
+        cap = self._settings.max_new_pushes_per_cycle
+        interval = getattr(fetcher, "interval_seconds", None)
+        poll = self._settings.poll_interval_seconds
+        if interval and interval > poll:
+            cap *= math.ceil(interval / poll)
+        return cap
+
     async def _poll_source(self, fetcher: SourceFetcher) -> tuple[int, int, int]:
         key = fetcher.key
         now_iso = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
@@ -239,7 +254,7 @@ class Monitor:
         stale_mids = {post.mid for post in stale_posts}
         new_posts = [post for post in new_posts if post.mid not in stale_mids]
         new_posts.sort(key=lambda p: p.created_at, reverse=True)
-        cap = self._settings.max_new_pushes_per_cycle
+        cap = self._cycle_cap(fetcher)
         overflow = new_posts[cap:]
         new_posts = new_posts[:cap]
         if overflow:

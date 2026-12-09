@@ -63,3 +63,27 @@ def test_source_within_interval_is_skipped():
 def test_source_past_interval_is_due():
     stale = dt.datetime.now(dt.UTC) - dt.timedelta(hours=25)
     assert _monitor_with(stale)._is_due(_FakeFetcher(86400)) is True
+
+
+class _FakeSettings:
+    max_new_pushes_per_cycle = 25
+    poll_interval_seconds = 3600
+
+
+def _monitor_with_settings() -> Monitor:
+    m = Monitor.__new__(Monitor)
+    m._settings = _FakeSettings()
+    return m
+
+
+def test_hourly_source_keeps_base_cap():
+    assert _monitor_with_settings()._cycle_cap(_FakeFetcher(None)) == 25
+
+
+def test_daily_source_cap_scales_with_skipped_cycles():
+    """微博每天抓一次，一次攒了 24 个周期的新内容；只给 25 条会把九成直接标记已读。"""
+    assert _monitor_with_settings()._cycle_cap(_FakeFetcher(86400)) == 600
+
+
+def test_interval_shorter_than_poll_keeps_base_cap():
+    assert _monitor_with_settings()._cycle_cap(_FakeFetcher(1800)) == 25
