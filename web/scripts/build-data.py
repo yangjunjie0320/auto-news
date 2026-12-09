@@ -307,7 +307,11 @@ def cover_image(row: dict) -> str:
 
 
 def transform(row: dict, translations: dict) -> dict:
-    created = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
+    # 统一转成 UTC：微博记录的 created_at 带 +08:00，网站新闻是 Z。不统一的话，
+    # RSS 的 format_datetime(usegmt=True) 会抛错，按 publishedAt 字符串排序也会排错。
+    created = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00")).astimezone(
+        timezone.utc
+    )
     local = created.astimezone(CST)
     meta = LABEL_META.get(row["label"], FALLBACK_LABEL)
 
