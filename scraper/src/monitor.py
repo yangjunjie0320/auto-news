@@ -304,6 +304,7 @@ def _cycle_stats(summary: dict[str, Any]) -> dict[str, int | bool | str]:
     return {
         "accounts_total": int(summary.get("accounts_total", 0)),
         "attempted": int(summary.get("attempted", 0)),
+        "skipped": int(summary.get("skipped", 0)),
         "succeeded": int(summary.get("succeeded", 0)),
         "failed": int(summary.get("failed", 0)),
         "new": int(summary.get("new", 0)),
@@ -316,8 +317,10 @@ def _cycle_stats(summary: dict[str, Any]) -> dict[str, int | bool | str]:
 
 
 def _is_healthy(summary: dict[str, Any]) -> bool:
+    # 未到抓取间隔而跳过的源（微博每天一次）不算缺席，否则一天 24 轮有 23 轮报 degraded。
+    expected = int(summary.get("accounts_total", 0)) - int(summary.get("skipped", 0))
     return bool(
-        summary.get("attempted") == summary.get("accounts_total")
-        and summary.get("succeeded") == summary.get("accounts_total")
+        summary.get("attempted") == expected
+        and summary.get("succeeded") == expected
         and not summary.get("failed")
     )

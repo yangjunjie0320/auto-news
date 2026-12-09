@@ -1,7 +1,8 @@
 import datetime as dt
 
+from src.health import empty_cycle
 from src.models import Post
-from src.monitor import Monitor, is_stale_precise_article
+from src.monitor import Monitor, _cycle_stats, _is_healthy, is_stale_precise_article
 
 
 def _post(created_at: dt.datetime, *, precise: bool) -> Post:
@@ -87,3 +88,26 @@ def test_daily_source_cap_scales_with_skipped_cycles():
 
 def test_interval_shorter_than_poll_keeps_base_cap():
     assert _monitor_with_settings()._cycle_cap(_FakeFetcher(1800)) == 25
+
+
+def _summary(*, total: int, attempted: int, skipped: int, succeeded: int, failed: int = 0):
+    summary = empty_cycle(total)
+    summary.update(attempted=attempted, skipped=skipped, succeeded=succeeded, failed=failed)
+    return summary
+
+
+def test_skipped_daily_source_does_not_degrade_health():
+    """微博未到点被跳过，其余 3 个源都成功：这一轮是健康的。"""
+    assert _is_healthy(_summary(total=4, attempted=3, skipped=1, succeeded=3))
+
+
+def test_failed_source_is_unhealthy_even_when_others_skipped():
+    assert not _is_healthy(_summary(total=4, attempted=3, skipped=1, succeeded=2, failed=1))
+
+
+def test_missing_source_without_skip_is_unhealthy():
+    assert not _is_healthy(_summary(total=4, attempted=3, skipped=0, succeeded=3))
+
+
+def test_cycle_stats_report_skipped_sources():
+    assert _cycle_stats(_summary(total=4, attempted=3, skipped=1, succeeded=3))["skipped"] == 1
