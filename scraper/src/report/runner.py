@@ -148,17 +148,32 @@ class ReportState:
         atomic_write_json(self._path, {"days": self._days})
 
 
+def weibo_window(day: dt.date, send_time: str) -> tuple[dt.datetime, dt.datetime]:
+    """这一期日报收哪段时间入库的微博：上一期发送时刻到本期发送时刻（北京时间）。
+
+    按入库时间而不是发帖日期：22 点那次抓取在日报之后才入库，发帖日期却是当天，
+    按发帖日期分的话这些微博永远进不了任何一期。
+    """
+    hour, _, minute = send_time.partition(":")
+    end = dt.datetime(day.year, day.month, day.day, int(hour), int(minute), tzinfo=CN_TZ)
+    return end - dt.timedelta(days=1), end
+
+
 async def build_report(
     day: dt.date, settings: Settings, http_client: httpx.AsyncClient | None
 ) -> Report:
-    records = DigestStore(settings.digest_dir).load_day(day)
+    store = DigestStore(settings.digest_dir)
+    # 新闻仍按发帖日期收当天；微博按上期到本期的入库时间收，见 weibo_window
+    records = store.load_day(day)
     report = Report(day=day, sections=build_sections(records))
     if not report.items:
         return report
     highlights = None
     if http_client is not None:
+        start, end = weibo_window(day, settings.report_send_time)
+        weibo_records = store.load_window(start, end, kind="weibo")
         # 先挂博主观点：新事件也是条目，看点要能选到它
-        await attach_pool_quotes(report, posts_from_records(records), settings, http_client)
+        await attach_pool_quotes(report, posts_from_records(weibo_records), settings, http_client)
         highlights = await write_highlights(report, settings, http_client)
     if highlights is None:
         logger.info("report highlights fall back to section leads")

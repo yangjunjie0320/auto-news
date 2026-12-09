@@ -21,6 +21,8 @@ class StateStore:
     ) -> None:
         self._path = Path(path)
         self._keep = keep_per_account
+        # 单源一次就返回很多条时（微博账号池一次约 380 条）按源放大保留数，见 ensure_capacity
+        self._min_keep: dict[str, int] = {}
         self._read_only = read_only
         self._accounts: dict[str, dict] = {}
         self._load()
@@ -54,11 +56,19 @@ class StateStore:
             parsed = parsed.replace(tzinfo=dt.UTC)
         return parsed
 
+    def ensure_capacity(self, uid: str, count: int) -> None:
+        """保证这个源至少保留 count 个已见 mid。
+
+        保留数小于一次抓到的条数时，最旧的那些会被挤出去，下一轮又被当成新条目重复处理、重复入档。
+        """
+        self._min_keep[uid] = max(self._min_keep.get(uid, 0), count)
+
     def mark_seen(self, uid: str, mids: list[str], *, last_poll: str = "") -> None:
         entry = self._accounts.setdefault(uid, {"mids": []})
         existing = entry.get("mids", [])
         fresh = [mid for mid in mids if mid not in existing]
-        entry["mids"] = (fresh + existing)[: self._keep]
+        keep = max(self._keep, self._min_keep.get(uid, 0))
+        entry["mids"] = (fresh + existing)[:keep]
         if last_poll:
             entry["last_poll"] = last_poll
 

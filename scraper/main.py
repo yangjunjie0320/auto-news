@@ -19,6 +19,7 @@ from src.health import HealthStore
 from src.models import Source
 from src.monitor import Monitor
 from src.pipeline import ArticlePipeline
+from src.report.brief import make_brief_hook
 from src.report.runner import (
     DryRunPublisher,
     FeishuPublisher,
@@ -53,7 +54,21 @@ async def _run(settings: Settings, *, once: bool, dry_run: bool) -> None:
         state = StateStore(settings.state_file, settings.seen_mids_per_account, read_only=dry_run)
         health = HealthStore(settings.health_file, read_only=dry_run)
         pipeline = ArticlePipeline(settings, http_client, archive=archive, dry_run=dry_run)
-        monitor = Monitor(settings, fetchers, state, pipeline, health, http_client)
+        publisher = None
+        brief_hook = None
+        if settings.report_enabled and not dry_run and not once:
+            publisher = FeishuPublisher(settings)
+            if settings.weibo_brief_enabled:
+                brief_hook = make_brief_hook(settings, publisher)
+        monitor = Monitor(
+            settings,
+            fetchers,
+            state,
+            pipeline,
+            health,
+            http_client,
+            on_scheduled_done=brief_hook,
+        )
 
         logger.info(
             "auto-news started: sources=%d interval=%ds dry_run=%s translate=%s",
@@ -63,17 +78,18 @@ async def _run(settings: Settings, *, once: bool, dry_run: bool) -> None:
             settings.translate_enabled and bool(settings.deepseek_api_key),
         )
         if once:
-            summary = await monitor.run_cycle()
+            # 手动跑一轮：定时源（微博）也一起抓
+            summary = await monitor.run_cycle(include_scheduled=True)
             monitor.finish_once(summary)
             return
 
-        if not settings.report_enabled or dry_run:
+        if publisher is None:
             await monitor.run_forever()
             return
 
         # 轮询 + 日报两个常驻任务：任何一个意外退出就整个进程退出，交给 launchd 重启，
         # 不让日报悄悄停掉而抓取还在跑（或反过来）
-        scheduler = ReportScheduler(settings, http_client, FeishuPublisher(settings))
+        scheduler = ReportScheduler(settings, http_client, publisher)
         tasks = [
             asyncio.create_task(monitor.run_forever(), name="monitor"),
             asyncio.create_task(scheduler.run_forever(), name="report"),

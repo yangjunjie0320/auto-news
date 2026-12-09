@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     # 博主微博匹配一批 40 条，输出含每条的概括；同样含推理，给足上限
     report_weibo_max_tokens: int = Field(default=8000, gt=0)
     report_llm_timeout: float = Field(default=60.0, gt=0)
+    # 微博账号池每次定时抓取（6/14/22 点）后发一张简报卡片；需 report_enabled。
+    # chat_id 空 = 发到 report_chat_id
+    weibo_brief_enabled: bool = True
+    weibo_brief_chat_id: str = ""
 
     log_level: str = "INFO"
     log_dir: str = "logs"

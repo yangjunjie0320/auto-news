@@ -273,3 +273,43 @@ def test_doc_link_card_omits_missing_count():
 
     text = json.dumps(build_doc_link_card(DAY, "https://zh", "", 0), ensure_ascii=False)
     assert "共" not in text and "English" not in text
+
+
+async def test_report_takes_weibo_by_archive_window(tmp_path, monkeypatch):
+    """22 点那次抓取在日报之后入库：发帖日期是前一天，也要进下一期，不能漏。"""
+    from src.report import runner
+
+    cn = dt.timezone(dt.timedelta(hours=8))
+    late = DigestRecord(
+        kind="weibo",
+        mid="late",
+        source="微博·博主",
+        title="昨晚的帖",
+        url="https://weibo.com/1/late",
+        created_at=dt.datetime(2026, 11, 28, 21, 40, tzinfo=cn),
+        archived_at=dt.datetime(2026, 11, 28, 22, 8, tzinfo=cn),
+    )
+    early = late.model_copy(
+        update={"mid": "early", "archived_at": dt.datetime(2026, 11, 28, 14, 8, tzinfo=cn)}
+    )
+    settings = _setup(tmp_path, [_rec("a", "产品发布"), late, early])
+    seen = []
+
+    async def fake_attach(report, posts, settings, http_client):
+        seen.extend(p.mid for p in posts)
+
+    async def fake_highlights(report, settings, http_client):
+        return None
+
+    monkeypatch.setattr(runner, "attach_pool_quotes", fake_attach)
+    monkeypatch.setattr(runner, "write_highlights", fake_highlights)
+    await runner.build_report(DAY, settings, object())
+    assert seen == ["late"]
+
+
+def test_weibo_window_is_previous_send_to_this_send():
+    from src.report.runner import weibo_window
+
+    start, end = weibo_window(DAY, "22:00")
+    assert end.isoformat() == "2026-11-29T22:00:00+08:00"
+    assert end - start == dt.timedelta(days=1)

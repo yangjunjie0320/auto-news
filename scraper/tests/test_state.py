@@ -97,3 +97,14 @@ def test_last_poll_garbage_is_none(tmp_path):
     store = StateStore(tmp_path / "seen.json")
     store.mark_seen("1", [], last_poll="not-a-time")
     assert store.last_poll("1") is None
+
+
+def test_ensure_capacity_keeps_a_whole_fetch(tmp_path):
+    """微博一次抓 380 条而保留数只有 300 时，挤出去的旧帖下一轮会被当成新条目重复入档。"""
+    store = StateStore(tmp_path / "seen.json", keep_per_account=3)
+    store.ensure_capacity("weibo-pool", 5)
+    store.mark_seen("weibo-pool", ["a", "b", "c", "d", "e"])
+    assert all(store.is_seen("weibo-pool", m) for m in "abcde")
+    # 其他源不受影响
+    store.mark_seen("other", ["a", "b", "c", "d"])
+    assert not store.is_seen("other", "d")

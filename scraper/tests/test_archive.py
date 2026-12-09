@@ -40,3 +40,58 @@ def test_append_roundtrips_full_text_and_images(tmp_path) -> None:
     loaded = store.load_day(dt.date(2026, 8, 1))
     assert loaded[0].full_text == "完整正文"
     assert loaded[0].image_urls == ["https://p.bitautoimg.com/a.jpg"]
+
+
+CN = dt.timezone(dt.timedelta(hours=8))
+
+
+def _weibo(mid, created, archived=None, kind="weibo"):
+    return DigestRecord(
+        kind=kind,
+        mid=mid,
+        source="微博·博主",
+        title=f"标题{mid}",
+        url=f"https://weibo.com/1/{mid}",
+        created_at=created,
+        archived_at=archived,
+    )
+
+
+def test_load_window_uses_archive_time_and_falls_back_to_created(tmp_path) -> None:
+    store = DigestStore(tmp_path)
+    start = dt.datetime(2026, 12, 9, 22, 0, tzinfo=CN)
+    end = dt.datetime(2026, 12, 10, 22, 0, tzinfo=CN)
+    # 前一天 21:30 发帖、22:05 才抓到：发帖日期是 9 日，但应进 10 日这一期
+    store.append(
+        _weibo(
+            "late",
+            dt.datetime(2026, 12, 9, 21, 30, tzinfo=CN),
+            dt.datetime(2026, 12, 9, 22, 5, tzinfo=CN),
+        )
+    )
+    # 上一期之前入库的不要
+    store.append(
+        _weibo(
+            "old",
+            dt.datetime(2026, 12, 9, 13, 0, tzinfo=CN),
+            dt.datetime(2026, 12, 9, 14, 10, tzinfo=CN),
+        )
+    )
+    # 旧格式没有 archived_at：按 created_at 判断
+    store.append(_weibo("legacy", dt.datetime(2026, 12, 10, 9, 0, tzinfo=CN)))
+    # 本期之后入库的不要
+    store.append(
+        _weibo(
+            "next",
+            dt.datetime(2026, 12, 10, 21, 50, tzinfo=CN),
+            dt.datetime(2026, 12, 10, 22, 6, tzinfo=CN),
+        )
+    )
+    # 新闻不在 kind=weibo 的结果里
+    store.append(_weibo("news", dt.datetime(2026, 12, 10, 9, 0, tzinfo=CN), kind="web"))
+    # 同一 mid 重复入档只算一次
+    store.append(_weibo("legacy", dt.datetime(2026, 12, 10, 9, 0, tzinfo=CN)))
+
+    mids = [r.mid for r in store.load_window(start, end, kind="weibo")]
+    assert mids == ["late", "legacy"]
+    assert {r.mid for r in store.load_window(start, end)} == {"late", "legacy", "news"}

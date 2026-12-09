@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import itertools
 import logging
 import math
 import random
 import time
+from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 import httpx
@@ -18,9 +20,59 @@ from .state import StateStore
 
 logger = logging.getLogger(__name__)
 
+CN_TZ = dt.timezone(dt.timedelta(hours=8))
+# 定时源错过整点多久以内，启动时立即补跑。再久就等下一个整点，免得部署、重启后半夜抓取并发卡片。
+SCHEDULE_CATCH_UP = dt.timedelta(minutes=30)
+
+# 定时抓取完成后的回调（发简报卡片）：参数是抓取器和本次开始时间（UTC）
+ScheduledHook = Callable[[Any, dt.datetime], Awaitable[None]]
+
 
 class Pipeline(Protocol):
     async def process(self, post: Post) -> bool | PushResult: ...
+
+
+def _slot(day: dt.date, hour: int) -> dt.datetime:
+    return dt.datetime(day.year, day.month, day.day, hour, tzinfo=CN_TZ)
+
+
+def next_slot(now: dt.datetime, hours: list[int]) -> dt.datetime:
+    """严格晚于 now 的下一个整点（北京时间）。"""
+    today = now.astimezone(CN_TZ).date()
+    for offset in (0, 1):
+        day = today + dt.timedelta(days=offset)
+        for hour in sorted(hours):
+            slot = _slot(day, hour)
+            if slot > now:
+                return slot
+    raise ValueError(f"no schedule slot after {now} for hours={hours}")
+
+
+def last_slot(now: dt.datetime, hours: list[int]) -> dt.datetime:
+    """不晚于 now 的最近一个整点（北京时间）。"""
+    today = now.astimezone(CN_TZ).date()
+    for offset in (0, 1):
+        day = today - dt.timedelta(days=offset)
+        for hour in sorted(hours, reverse=True):
+            slot = _slot(day, hour)
+            if slot <= now:
+                return slot
+    raise ValueError(f"no schedule slot before {now} for hours={hours}")
+
+
+def slot_gap_seconds(hours: list[int]) -> int:
+    """相邻两个整点之间的最大间隔（跨午夜也算）。"""
+    ordered = sorted(set(hours))
+    gaps = [b - a for a, b in itertools.pairwise(ordered)]
+    gaps.append(ordered[0] + 24 - ordered[-1])
+    return max(gaps) * 3600
+
+
+def should_catch_up(now: dt.datetime, last_poll: dt.datetime | None, hours: list[int]) -> bool:
+    """最近一个整点之后还没抓过，且错过不久：启动时立即补跑。"""
+    slot = last_slot(now, hours)
+    missed = last_poll is None or last_poll < slot
+    return missed and now - slot <= SCHEDULE_CATCH_UP
 
 
 def is_stale_precise_article(
@@ -47,6 +99,8 @@ class Monitor:
         pipeline: Pipeline,
         health: HealthStore,
         http_client: httpx.AsyncClient,
+        *,
+        on_scheduled_done: ScheduledHook | None = None,
     ) -> None:
         self._settings = settings
         self._fetchers = fetchers
@@ -54,9 +108,68 @@ class Monitor:
         self._pipeline = pipeline
         self._health = health
         self._http = http_client
+        self._on_scheduled_done = on_scheduled_done
+        # 定时源最近一次失败的错误；成功后清除。每小时一轮据此把状态报成 degraded
+        self._scheduled_errors: dict[str, dict[str, str]] = {}
 
     async def run_forever(self) -> None:
         self._health.mark_starting(len(self._fetchers))
+        scheduled = [
+            asyncio.create_task(self.run_scheduled(f), name=f"scheduled:{f.key}")
+            for f in self._fetchers
+            if _is_scheduled(f)
+        ]
+        try:
+            await self._run_hourly()
+        finally:
+            for task in scheduled:
+                task.cancel()
+            await asyncio.gather(*scheduled, return_exceptions=True)
+
+    async def run_scheduled(self, fetcher: SourceFetcher) -> None:
+        """按北京时间整点定时抓取一个源，整点后随机延迟 0 到 start_jitter_seconds 秒。"""
+        hours = list(fetcher.schedule_hours)
+        jitter = float(getattr(fetcher, "start_jitter_seconds", 0) or 0)
+        now = dt.datetime.now(dt.UTC)
+        if should_catch_up(now, self._state.last_poll(fetcher.key), hours):
+            logger.info("scheduled source missed its slot, catching up: key=%s", fetcher.key)
+            await self._run_scheduled_once(fetcher)
+        while True:
+            now = dt.datetime.now(dt.UTC)
+            target = next_slot(now, hours) + dt.timedelta(seconds=random.uniform(0, jitter))
+            delay = (target - now).total_seconds()
+            logger.info(
+                "scheduled source next run: key=%s at=%s (in %.0fs)",
+                fetcher.key,
+                target.astimezone(CN_TZ).isoformat(timespec="seconds"),
+                delay,
+            )
+            await asyncio.sleep(max(delay, 1.0))
+            await self._run_scheduled_once(fetcher)
+
+    async def _run_scheduled_once(self, fetcher: SourceFetcher) -> None:
+        key = fetcher.key
+        started = dt.datetime.now(dt.UTC)
+        try:
+            new, pushed, dropped = await self._poll_source(fetcher)
+        except Exception as exc:
+            self._scheduled_errors[key] = _error("source", exc)
+            logger.warning("scheduled source failed: key=%s error=%s", key, exc)
+            return
+        finally:
+            self._state.save()
+        self._scheduled_errors.pop(key, None)
+        logger.info(
+            "scheduled source done: key=%s new=%d pushed=%d dropped=%d", key, new, pushed, dropped
+        )
+        if self._on_scheduled_done is None:
+            return
+        try:
+            await self._on_scheduled_done(fetcher, started)
+        except Exception:
+            logger.exception("scheduled source hook failed: key=%s", key)
+
+    async def _run_hourly(self) -> None:
         while True:
             started = time.monotonic()
             try:
@@ -91,13 +204,23 @@ class Monitor:
             logger.info("cycle done in %.0fs, next in %.0fs", elapsed, delay)
             await asyncio.sleep(delay)
 
-    async def run_cycle(self) -> dict[str, Any]:
+    async def run_cycle(self, *, include_scheduled: bool = False) -> dict[str, Any]:
+        """每小时一轮。include_scheduled=True（--once 手动跑）时定时源也在这一轮里抓。"""
         fetchers = list(self._fetchers)
         random.shuffle(fetchers)
         summary: dict[str, Any] = empty_cycle(len(fetchers))
         self._health.write(status="starting", cycle=_cycle_stats(summary), last_error=None)
 
         for index, fetcher in enumerate(fetchers):
+            if _is_scheduled(fetcher) and not include_scheduled:
+                # 定时源由 run_scheduled 单独负责；它上次失败时这一轮也报失败，
+                # 免得故障被健康状态掩盖
+                summary["skipped"] += 1
+                error = self._scheduled_errors.get(fetcher.key)
+                if error is not None:
+                    summary["failed"] += 1
+                    summary["last_error"] = error
+                continue
             if not self._is_due(fetcher):
                 summary["skipped"] += 1
                 continue
@@ -195,10 +318,11 @@ class Monitor:
         只留最新 25 条，其余直接标记已读，永远进不了 digest。
         """
         cap = self._settings.max_new_pushes_per_cycle
-        interval = getattr(fetcher, "interval_seconds", None)
+        hours = getattr(fetcher, "schedule_hours", None)
+        period = slot_gap_seconds(hours) if hours else getattr(fetcher, "interval_seconds", None)
         poll = self._settings.poll_interval_seconds
-        if interval and interval > poll:
-            cap *= math.ceil(interval / poll)
+        if period and period > poll:
+            cap *= math.ceil(period / poll)
         return cap
 
     async def _poll_source(self, fetcher: SourceFetcher) -> tuple[int, int, int]:
@@ -221,6 +345,8 @@ class Monitor:
                 seen_ids.add(post.mid)
                 deduped.append(post)
         posts = deduped
+        # 已见记录至少要装得下两次抓取的量，否则最旧的会被挤出、下一轮当成新条目重复入档
+        self._state.ensure_capacity(key, 2 * len(posts))
 
         if not posts:
             if seeded:
@@ -293,6 +419,10 @@ class Monitor:
                 dropped,
             )
         return discovered_count, pushed, dropped
+
+
+def _is_scheduled(fetcher: SourceFetcher) -> bool:
+    return bool(getattr(fetcher, "schedule_hours", None))
 
 
 def _error(kind: str, exc: BaseException) -> dict[str, str]:

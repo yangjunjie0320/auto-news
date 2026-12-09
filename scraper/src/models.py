@@ -15,6 +15,11 @@ class Source(BaseModel):
     # 抓取间隔。留空则用全局 poll_interval_seconds。
     # 微博用访客 cookie，抓太勤会被限流，所以单独放慢到每天一次。
     interval_seconds: int | None = None
+    # 按北京时间整点定时抓取（如微博 [6, 14, 22]）。配了它就不进每小时一轮的循环，
+    # 由 monitor 单独调度，interval_seconds 不再生效。
+    schedule_hours: list[int] | None = None
+    # 定时抓取在整点后随机延迟的上限，避免每次都整点请求
+    start_jitter_seconds: int = 0
     # 落进归档的来源类型，供网站与 RSS 区分新闻站文章和微博观点
     kind: str = "web"
 

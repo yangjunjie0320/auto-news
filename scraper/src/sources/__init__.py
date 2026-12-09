@@ -40,6 +40,8 @@ def build_fetchers(sources: list[Source], settings: Settings | None = None) -> l
         # 抓取节奏和来源类型是配置属性，不是抓取器的实现细节，
         # 由 sources.yaml 决定并挂到实例上供 monitor 与 pipeline 读取。
         fetcher.interval_seconds = src.interval_seconds
+        fetcher.schedule_hours = src.schedule_hours
+        fetcher.start_jitter_seconds = src.start_jitter_seconds
         fetcher.kind = src.kind
         fetchers.append(fetcher)
     return fetchers

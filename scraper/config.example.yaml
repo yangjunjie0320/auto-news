@@ -41,6 +41,9 @@ weibo_pool_file: "pool.yaml"        # 人工筛选的博主清单
 weibo_search_queries: []            # 例：["腾势Z9S", "小米YU7"]
 weibo_min_engagement: 5             # 与粉丝量是「或」关系，刚官宣的事件互动常为 0
 weibo_min_followers: 100000
+# 账号池每次定时抓取后往群里发一张简报卡片（需 report_enabled: true）；chat_id 空 = 发到 report_chat_id
+weibo_brief_enabled: true
+weibo_brief_chat_id: ""
 
 log_level: INFO
 log_dir: logs

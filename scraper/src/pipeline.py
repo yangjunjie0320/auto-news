@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
 
 import httpx
@@ -53,6 +54,7 @@ class ArticlePipeline:
             title_en=title_en,
             summary_en=summary_en,
             figure_en=figure_en,
+            archived_at=dt.datetime.now(dt.UTC),
         )
 
     async def process(self, post: Post) -> PushResult:
